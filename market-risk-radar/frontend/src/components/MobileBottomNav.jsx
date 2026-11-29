@@ -25,17 +25,17 @@ export default function MobileBottomNav({ activeTab, setActiveTab }) {
           <span className="mobile-nav-label">Timeline</span>
         </button>
 
-        {/* Center Floating Action Button: AI Radar from Stitch Screen 3 */}
+        {/* Center Floating Action Button: AI Stock Advisor */}
         <div className="mobile-fab-container">
           <button
-            className="mobile-fab-btn"
-            onClick={() => setActiveTab('portfolio')}
-            title="AI Risk Radar"
-            aria-label="AI Risk Radar"
+            className={`mobile-fab-btn ${activeTab === 'advisor' ? 'active-fab' : ''}`}
+            onClick={() => setActiveTab('advisor')}
+            title="AI Stock Advisor"
+            aria-label="AI Stock Advisor"
           >
             <Sparkles size={22} className="fab-icon" />
           </button>
-          <span className="mobile-fab-label">AI Radar</span>
+          <span className="mobile-fab-label">AI Advisor</span>
         </div>
 
         {/* Tab 3: Stock Activity */}

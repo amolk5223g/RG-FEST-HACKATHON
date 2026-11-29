@@ -109,13 +109,22 @@ export default function PriceOverlayChart({ initialTicker = 'INDIGO.NS' }) {
 
     try {
       const res = await fetch(`${API_BASE}/api/price/${selectedTicker}?timeframe=${activeTimeframe}`);
-      const data = await res.json();
-      setPriceData(data.data || []);
-      setStockQuote(data.quote || null);
-      setIsIntraday(!!data.is_intraday);
-      setDataSource(data.source || 'Yahoo Finance');
-      setDataMode(data.data_mode || 'Delayed 15-min');
-      setXgbForecast(data.xgb_forecast || null);
+      const text = await res.text();
+      let data = null;
+      try {
+        data = JSON.parse(text);
+      } catch (parseErr) {
+        console.warn('Stock price response was not JSON:', text.slice(0, 100));
+        return;
+      }
+      if (data) {
+        setPriceData(data.data || []);
+        setStockQuote(data.quote || null);
+        setIsIntraday(!!data.is_intraday);
+        setDataSource(data.source || 'Yahoo Finance');
+        setDataMode(data.data_mode || 'Delayed 15-min');
+        setXgbForecast(data.xgb_forecast || null);
+      }
     } catch (err) {
       console.error('Error fetching stock price data from Yahoo Finance:', err);
     } finally {

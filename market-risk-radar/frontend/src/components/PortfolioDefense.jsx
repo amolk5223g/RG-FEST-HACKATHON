@@ -119,12 +119,17 @@ export default function PortfolioDefense({
     const fetchScenarios = async () => {
       try {
         const res = await fetch(`${API_BASE}/api/portfolio/stress-scenarios`);
-        const json = await res.json();
-        if (json.status === 'success' && json.scenarios?.length) {
-          setStressScenarios(json.scenarios);
+        const text = await res.text();
+        try {
+          const json = JSON.parse(text);
+          if (json.status === 'success' && json.scenarios?.length) {
+            setStressScenarios(json.scenarios);
+          }
+        } catch (parseErr) {
+          // Fall back gracefully to DEFAULT_STRESS_SCENARIOS
         }
       } catch (err) {
-        console.warn('Using default stress scenarios:', err);
+        console.warn('Using default stress scenarios');
       }
     };
     fetchScenarios();

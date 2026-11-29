@@ -3,7 +3,7 @@
   "outputDirectory": "market-risk-radar/frontend/dist",
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ]

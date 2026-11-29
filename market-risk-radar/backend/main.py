@@ -89,6 +89,14 @@ class StressTestRequest(BaseModel):
     scenario_id: str = Field(..., description="Scenario identifier (crude_oil_spike, rbi_rate_hike, usd_surge, it_crackdown)")
     user_id: Optional[str] = Field("default_user", description="User identifier")
 
+class ChatMessage(BaseModel):
+    role: str = Field(..., description="Role: user or assistant")
+    content: str = Field(..., description="Text content of message")
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., description="User financial question")
+    history: Optional[List[ChatMessage]] = Field(default=[], description="Previous conversation messages")
+
 
 def init_news_history():
     """Pre-populates NEWS_HISTORY with pre-analyzed samples from sample_news.json."""
@@ -189,6 +197,7 @@ def check_watchlist_alerts(item: Dict[str, Any]) -> List[Dict[str, Any]]:
 def analyze_news_endpoint(req: AnalyzeRequest):
     """
     Runs full NLP pipeline on headline, checks watchlist threshold alerts,
+    generates deep-dive AI Investment Impact Analysis with live Yahoo Finance data,
     stores result in NEWS_HISTORY, and returns the full JSON response.
     """
     headline = clean_text(req.headline)
@@ -206,6 +215,21 @@ def analyze_news_endpoint(req: AnalyzeRequest):
     )
     analyzed["id"] = f"news-live-{datetime.utcnow().timestamp()}"
 
+    # Generate full 8-part investment impact analysis
+    try:
+        from news_impact_engine import generate_investment_impact
+        tavily_res = (analyzed.get("tavily_live_intelligence") or {}).get("results", [])
+        impact_analysis = generate_investment_impact(
+            news_text=headline,
+            finbert_sentiment=analyzed.get("sentiment", "Neutral"),
+            finbert_confidence=analyzed.get("confidence", 0.85),
+            tavily_results=tavily_res
+        )
+        analyzed["investment_impact"] = impact_analysis
+    except Exception as ie:
+        logger.warning(f"Investment impact generation failed: {ie}")
+        analyzed["investment_impact"] = None
+
     # Evaluate watchlist alerts
     alerts = check_watchlist_alerts(analyzed)
     if alerts:
@@ -217,9 +241,29 @@ def analyze_news_endpoint(req: AnalyzeRequest):
     return {
         "status": "success",
         "data": analyzed,
+        "investment_impact": analyzed.get("investment_impact"),
         "alerts_triggered": len(alerts) > 0,
         "alerts": alerts
     }
+
+
+@app.post("/api/chat")
+async def chat_stock_advisor_endpoint(req: ChatRequest):
+    """
+    Groq-powered AI Stock Advisor Chatbot endpoint.
+    Answers natural language queries on Indian stocks, FII trends, comparisons,
+    and risks, enriched with real Yahoo Finance quotes and Tavily context.
+    """
+    if not req.message or not req.message.strip():
+        raise HTTPException(status_code=400, detail="Message cannot be empty")
+
+    from groq_advisor_service import answer_stock_advisor_query
+    history_dicts = [{"role": m.role, "content": m.content} for m in (req.history or [])]
+    result = await answer_stock_advisor_query(
+        user_message=req.message.strip(),
+        chat_history=history_dicts
+    )
+    return result
 
 
 @app.post("/api/gemini/brief")

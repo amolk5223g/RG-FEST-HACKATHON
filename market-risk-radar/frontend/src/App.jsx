@@ -16,6 +16,7 @@ import WatchlistManager from './components/WatchlistManager';
 import SectorRippleExplorer from './components/SectorRippleExplorer';
 import ModelEvaluationView from './components/ModelEvaluationView';
 import PortfolioDefense from './components/PortfolioDefense';
+import StockAdvisorChat from './components/StockAdvisorChat';
 import MobileBottomNav from './components/MobileBottomNav';
 import { API_BASE } from './apiConfig';
 
@@ -29,23 +30,37 @@ export default function App() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [portfolioData, setPortfolioData] = useState(null);
   const [isPortfolioLoading, setIsPortfolioLoading] = useState(false);
+  const [latestImpactAnalysis, setLatestImpactAnalysis] = useState(null);
+
+  // Safe JSON fetch helper to avoid unhandled HTML syntax errors on Vercel
+  const safeFetchJson = async (url, options = {}) => {
+    try {
+      const res = await fetch(url, options);
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        console.warn(`Response from ${url} was not JSON (possible HTML route fallback):`, text.slice(0, 100));
+        return null;
+      }
+    } catch (err) {
+      console.warn(`Fetch error for ${url}:`, err);
+      return null;
+    }
+  };
 
   // Load initial data from backend
   const fetchData = async () => {
     try {
-      const [newsRes, watchRes, kpiRes] = await Promise.all([
-        fetch(`${API_BASE}/api/news`),
-        fetch(`${API_BASE}/api/watchlist`),
-        fetch(`${API_BASE}/api/kpis`)
+      const [newsData, watchData, kpiData] = await Promise.all([
+        safeFetchJson(`${API_BASE}/api/news`),
+        safeFetchJson(`${API_BASE}/api/watchlist`),
+        safeFetchJson(`${API_BASE}/api/kpis`)
       ]);
 
-      const newsData = await newsRes.json();
-      const watchData = await watchRes.json();
-      const kpiData = await kpiRes.json();
-
-      setNewsList(newsData.news || []);
-      setWatchlist(watchData.watchlist || []);
-      setKpis(kpiData || null);
+      if (newsData && newsData.news) setNewsList(newsData.news);
+      if (watchData && watchData.watchlist) setWatchlist(watchData.watchlist);
+      if (kpiData) setKpis(kpiData);
 
       // Check if any sample news is an active alert
       const highRisk = (newsData.news || []).find(
@@ -73,13 +88,12 @@ export default function App() {
   const fetchPortfolio = async () => {
     setIsPortfolioLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/portfolio`);
-      const json = await res.json();
-      if (json.status === 'success') {
+      const json = await safeFetchJson(`${API_BASE}/api/portfolio`);
+      if (json && json.status === 'success') {
         setPortfolioData(json.data);
       }
     } catch (err) {
-      console.error('Failed to load portfolio:', err);
+      console.warn('Failed to load portfolio:', err);
     } finally {
       setIsPortfolioLoading(false);
     }
@@ -88,9 +102,8 @@ export default function App() {
   const handleLoadSamplePortfolio = async () => {
     setIsPortfolioLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/portfolio/load-sample`, { method: 'POST' });
-      const json = await res.json();
-      if (json.status === 'success') {
+      const json = await safeFetchJson(`${API_BASE}/api/portfolio/load-sample`, { method: 'POST' });
+      if (json && json.status === 'success') {
         setPortfolioData(json.data);
       }
     } catch (err) {
@@ -166,9 +179,22 @@ export default function App() {
         body: JSON.stringify({ headline, source })
       });
 
-      const json = await res.json();
+      const text = await res.text();
+      let json = null;
+      try {
+        json = JSON.parse(text);
+      } catch (err) {
+        console.error('Non-JSON response from /api/analyze:', text.slice(0, 150));
+        return;
+      }
+
       if (json.status === 'success') {
         const analyzedItem = json.data;
+        const impact = json.investment_impact || analyzedItem.investment_impact;
+        if (impact) {
+          setLatestImpactAnalysis(impact);
+        }
+
         // Prepend to news list
         setNewsList((prev) => [analyzedItem, ...prev]);
 
@@ -180,9 +206,8 @@ export default function App() {
         }
 
         // Refresh KPIs
-        const kpiRes = await fetch(`${API_BASE}/api/kpis`);
-        const kpiData = await kpiRes.json();
-        setKpis(kpiData);
+        const kpiData = await safeFetchJson(`${API_BASE}/api/kpis`);
+        if (kpiData) setKpis(kpiData);
 
         // Recalculate portfolio risk exposure in real time
         fetchPortfolio();
@@ -297,7 +322,12 @@ export default function App() {
             <KPIRow kpis={kpis} />
 
             {/* Breaking News Simulator & Analyzer */}
-            <NewsAnalyzer onAnalyze={handleAnalyze} isAnalyzing={isAnalyzing} />
+            <NewsAnalyzer
+              onAnalyze={handleAnalyze}
+              isAnalyzing={isAnalyzing}
+              latestImpact={latestImpactAnalysis}
+              onClearImpact={() => setLatestImpactAnalysis(null)}
+            />
 
             {/* Split Workspace: 60% Left Feed / 40% Right Analytics & Watchlist */}
             <div className="split-workspace">
@@ -319,6 +349,12 @@ export default function App() {
               </div>
             </div>
           </>
+        )}
+
+        {activeTab === 'advisor' && (
+          <div style={{ maxWidth: '1000px', margin: '0 auto', width: '100%' }}>
+            <StockAdvisorChat />
+          </div>
         )}
 
         {activeTab === 'portfolio' && (

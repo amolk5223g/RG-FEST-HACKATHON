@@ -1,30 +1,31 @@
 import React, { useState } from 'react';
-import { Sparkles, Zap, Loader2, ArrowRight } from 'lucide-react';
+import { Sparkles, Zap, Loader2, RefreshCw } from 'lucide-react';
+import NewsImpactReport from './NewsImpactReport';
 
 const DEMO_SCENARIOS = [
   {
-    label: 'Crude Oil Shock',
+    label: 'FII Mega Inflow (₹1.2L Cr)',
+    headline: 'Foreign institutional investors pumped over ₹1.2 lakh crore into Indian equities in November, rotating capital from volatile US AI stocks into Indian large-caps.',
+    source: 'Economic Times'
+  },
+  {
+    label: 'Crude Oil Shock ($95+)',
     headline: 'Brent crude surges past $95 per barrel as Red Sea disruption halts key fuel transit corridors',
     source: 'Reuters Energy'
   },
   {
-    label: 'Regulatory Norms',
+    label: 'RBI Liquidity Norms',
     headline: 'RBI announces revised Liquidity Coverage Ratio norms tightening retail deposit run-off factors',
     source: 'Financial Express'
   },
   {
-    label: 'Earnings Surge',
+    label: 'IT Enterprise Cloud Wins',
     headline: 'TCS reports record Q3 net profit surging 16% YoY with multi-billion dollar enterprise cloud wins',
     source: 'Economic Times'
-  },
-  {
-    label: 'Jet Fuel Hike',
-    headline: 'Aviation turbine fuel prices climb 8.5% overnight squeezing quarterly operating margins for carriers',
-    source: 'Bloomberg Quint'
   }
 ];
 
-export default function NewsAnalyzer({ onAnalyze, isAnalyzing }) {
+export default function NewsAnalyzer({ onAnalyze, isAnalyzing, latestImpact, onClearImpact }) {
   const [headline, setHeadline] = useState('');
   const [selectedSource, setSelectedSource] = useState('Live Terminal Input');
 
@@ -40,17 +41,17 @@ export default function NewsAnalyzer({ onAnalyze, isAnalyzing }) {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '4px' }}>
-      {/* Stitch Screen 2 Headline Scan Bar */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '8px' }}>
+      {/* Headline Scan Bar */}
       <form onSubmit={handleSubmit} className="headline-scan-bar">
         <Sparkles size={18} color="#5E3BDB" style={{ flexShrink: 0 }} />
         <input
           type="text"
           className="scan-input"
-          placeholder="Paste breaking headline to scan risk..."
+          placeholder="Paste financial news, headline, article or URLs to scan investment impact..."
           value={headline}
           onChange={(e) => setHeadline(e.target.value)}
-          aria-label="Paste breaking headline to scan risk"
+          aria-label="Paste breaking headline or news with URLs to scan risk"
         />
         <button
           type="submit"
@@ -60,11 +61,11 @@ export default function NewsAnalyzer({ onAnalyze, isAnalyzing }) {
           {isAnalyzing ? (
             <>
               <Loader2 size={13} className="animate-spin" />
-              Scanning...
+              Analyzing Impact...
             </>
           ) : (
             <>
-              Scan
+              Scan Impact
               <Zap size={13} />
             </>
           )}
@@ -102,7 +103,26 @@ export default function NewsAnalyzer({ onAnalyze, isAnalyzing }) {
           </button>
         ))}
       </div>
+
+      {/* Loading state indicator */}
+      {isAnalyzing && (
+        <div className="impact-loading-banner">
+          <Loader2 size={18} className="animate-spin" color="#5E3BDB" />
+          <div>
+            <strong>Analyzing News & Retrieving Live Market Data...</strong>
+            <p style={{ margin: 0, fontSize: '11.5px', color: 'var(--text-muted)' }}>
+              Consulting FinBERT NLP, Groq LLM, Tavily Web Verification & Yahoo Finance prices
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* ==================================================================== */}
+      {/* 8-Section AI Investment Impact Analysis Results directly below Scan */}
+      {/* ==================================================================== */}
+      {latestImpact && !isAnalyzing && (
+        <NewsImpactReport impact={latestImpact} onDismiss={onClearImpact} />
+      )}
     </div>
   );
 }
-

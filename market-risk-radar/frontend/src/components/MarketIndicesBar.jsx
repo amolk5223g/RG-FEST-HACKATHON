@@ -55,8 +55,15 @@ export default function MarketIndicesBar() {
     setIsRefreshing(true);
     try {
       const res = await fetch(`${API_BASE}/api/market/indices`);
-      const json = await res.json();
-      if (json.status === 'success' && json.indices && json.indices.length > 0) {
+      const text = await res.text();
+      let json = null;
+      try {
+        json = JSON.parse(text);
+      } catch (parseErr) {
+        console.warn('Yahoo Finance indices response was not JSON:', text.slice(0, 100));
+        return;
+      }
+      if (json && json.status === 'success' && json.indices && json.indices.length > 0) {
         setIndices(json.indices);
         setLastUpdated(new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       }

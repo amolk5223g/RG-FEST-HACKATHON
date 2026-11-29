@@ -1,26 +1,26 @@
 import React, { useState } from 'react';
-import { Send, Zap, Loader2, Globe, Bot, LineChart } from 'lucide-react';
+import { Sparkles, Zap, Loader2, ArrowRight } from 'lucide-react';
 
 const DEMO_SCENARIOS = [
   {
-    label: 'Regulatory Fine',
-    headline: 'SEBI slaps ₹25 crore penalty on leading private bank over algorithmic trading non-compliance and risk surveillance lapses',
-    source: 'Financial Express'
-  },
-  {
-    label: 'Crude Oil Supply Shock',
-    headline: 'Brent crude surges 9% past $95 per barrel after geopolitical escalation shuts key Red Sea oil transit corridor',
+    label: 'Crude Oil Shock',
+    headline: 'Brent crude surges past $95 per barrel as Red Sea disruption halts key fuel transit corridors',
     source: 'Reuters Energy'
   },
   {
-    label: 'Earnings Beat',
-    headline: 'TCS reports record Q3 net profit surging 16% YoY, driven by mega-deal wins in cloud modernization and enterprise AI',
+    label: 'Regulatory Norms',
+    headline: 'RBI announces revised Liquidity Coverage Ratio norms tightening retail deposit run-off factors',
+    source: 'Financial Express'
+  },
+  {
+    label: 'Earnings Surge',
+    headline: 'TCS reports record Q3 net profit surging 16% YoY with multi-billion dollar enterprise cloud wins',
     source: 'Economic Times'
   },
   {
-    label: 'Routine Board Update',
-    headline: 'Infosys board of directors schedules upcoming quarterly meeting to review audited financial statements and dividend proposals',
-    source: 'Exchange Notice'
+    label: 'Jet Fuel Hike',
+    headline: 'Aviation turbine fuel prices climb 8.5% overnight squeezing quarterly operating margins for carriers',
+    source: 'Bloomberg Quint'
   }
 ];
 
@@ -40,97 +40,69 @@ export default function NewsAnalyzer({ onAnalyze, isAnalyzing }) {
   };
 
   return (
-    <div className="analyzer-card">
-      <form onSubmit={handleSubmit} className="analyzer-input-group">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <label htmlFor="headline-input" style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-              Breaking News Risk Simulator & Real-Time Engine
-            </label>
-            <span style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              fontSize: '10.5px',
-              fontFamily: 'var(--font-mono)',
-              fontWeight: 600,
-              background: 'rgba(168, 85, 247, 0.15)',
-              color: '#C084FC',
-              border: '1px solid rgba(168, 85, 247, 0.3)',
-              padding: '1px 7px',
-              borderRadius: 'var(--radius-full)'
-            }}>
-              <Bot size={11} />
-              Gemini Executive AI Active
-            </span>
-            <span style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              fontSize: '10.5px',
-              fontFamily: 'var(--font-mono)',
-              fontWeight: 600,
-              background: 'rgba(59, 130, 246, 0.15)',
-              color: '#93C5FD',
-              border: '1px solid rgba(59, 130, 246, 0.3)',
-              padding: '1px 7px',
-              borderRadius: 'var(--radius-full)'
-            }}>
-              <Globe size={11} />
-              Tavily Live Search
-            </span>
-          </div>
-
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            Quad-Engine: FinBERT NLP + Tavily Web + XGBoost Quant ML + Gemini AI
-          </span>
-        </div>
-
-        <textarea
-          id="headline-input"
-          className="analyzer-textarea"
-          placeholder="Paste or type any financial news headline, market report, or corporate announcement here (e.g., 'IndiGo faces sharp fuel cost hike as jet fuel prices climb 11%')..."
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '4px' }}>
+      {/* Stitch Screen 2 Headline Scan Bar */}
+      <form onSubmit={handleSubmit} className="headline-scan-bar">
+        <Sparkles size={18} color="#5E3BDB" style={{ flexShrink: 0 }} />
+        <input
+          type="text"
+          className="scan-input"
+          placeholder="Paste breaking headline to scan risk..."
           value={headline}
           onChange={(e) => setHeadline(e.target.value)}
-          rows={3}
+          aria-label="Paste breaking headline to scan risk"
         />
-
-        <div className="analyzer-controls-row">
-          <div className="demo-chips-wrap">
-            <span className="demo-chip-label">One-Click Scenarios:</span>
-            {DEMO_SCENARIOS.map((sc, i) => (
-              <button
-                key={i}
-                type="button"
-                className="demo-chip-btn"
-                onClick={() => handleChipClick(sc)}
-                title={sc.headline}
-              >
-                <Zap size={11} style={{ display: 'inline', marginRight: 4 }} />
-                {sc.label}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="submit"
-            className="analyze-submit-btn"
-            disabled={!headline.trim() || isAnalyzing}
-          >
-            {isAnalyzing ? (
-              <>
-                <Loader2 size={16} className="animate-spin" />
-                Analyzing across Quad-Engine AI...
-              </>
-            ) : (
-              <>
-                <Send size={15} />
-                Analyze Risk
-              </>
-            )}
-          </button>
-        </div>
+        <button
+          type="submit"
+          className="scan-submit-btn"
+          disabled={!headline.trim() || isAnalyzing}
+        >
+          {isAnalyzing ? (
+            <>
+              <Loader2 size={13} className="animate-spin" />
+              Scanning...
+            </>
+          ) : (
+            <>
+              Scan
+              <Zap size={13} />
+            </>
+          )}
+        </button>
       </form>
+
+      {/* One-Click Scenario Chips */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', padding: '0 2px' }}>
+        <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)' }}>
+          Quick Scenarios:
+        </span>
+        {DEMO_SCENARIOS.map((sc, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => handleChipClick(sc)}
+            style={{
+              background: '#F1F3FF',
+              border: '1px solid rgba(94, 59, 219, 0.08)',
+              borderRadius: 'var(--radius-full)',
+              padding: '3px 10px',
+              fontSize: '11px',
+              fontWeight: 600,
+              color: '#5E3BDB',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              transition: 'all 0.15s ease'
+            }}
+            title={sc.headline}
+          >
+            <Zap size={10} />
+            {sc.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
+

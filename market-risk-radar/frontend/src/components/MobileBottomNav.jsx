@@ -1,63 +1,64 @@
 import React from 'react';
-import { Briefcase, Activity, Zap, Cpu, ShieldAlert } from 'lucide-react';
+import { Briefcase, TrendingUp, Sparkles, LineChart, ShieldCheck } from 'lucide-react';
 
 export default function MobileBottomNav({ activeTab, setActiveTab }) {
   return (
     <div className="mobile-bottom-nav-wrapper">
       <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">
-        {/* Tab 1: Portfolio Defense / Radar */}
+        {/* Tab 1: Radar / Portfolio Defense */}
         <button
           className={`mobile-nav-btn ${activeTab === 'portfolio' ? 'active' : ''}`}
           onClick={() => setActiveTab('portfolio')}
-          aria-label="Portfolio Defense"
+          aria-label="Portfolio Radar"
         >
           <Briefcase size={20} />
           <span className="mobile-nav-label">Radar</span>
         </button>
 
-        {/* Tab 2: Live Risk Terminal */}
+        {/* Tab 2: Risk Timeline */}
         <button
           className={`mobile-nav-btn ${activeTab === 'terminal' ? 'active' : ''}`}
           onClick={() => setActiveTab('terminal')}
-          aria-label="Live Terminal"
+          aria-label="Risk Timeline"
         >
-          <Activity size={20} />
-          <span className="mobile-nav-label">Terminal</span>
+          <TrendingUp size={20} />
+          <span className="mobile-nav-label">Timeline</span>
         </button>
 
-        {/* Center Floating Action Button (Stitch signature AI Shock button) */}
+        {/* Center Floating Action Button: AI Radar from Stitch Screen 3 */}
         <div className="mobile-fab-container">
           <button
             className="mobile-fab-btn"
             onClick={() => setActiveTab('portfolio')}
-            title="Macro What-If Shock Tester"
-            aria-label="Macro What-If Shock"
+            title="AI Risk Radar"
+            aria-label="AI Risk Radar"
           >
-            <Zap size={22} className="fab-icon" />
+            <Sparkles size={22} className="fab-icon" />
           </button>
-          <span className="mobile-fab-label">Shock</span>
+          <span className="mobile-fab-label">AI Radar</span>
         </div>
 
-        {/* Tab 3: Sector Ripple Explorer */}
+        {/* Tab 3: Stock Activity */}
+        <button
+          className={`mobile-nav-btn ${activeTab === 'activity' ? 'active' : ''}`}
+          onClick={() => setActiveTab('activity')}
+          aria-label="Stock Activity"
+        >
+          <LineChart size={20} />
+          <span className="mobile-nav-label">Activity</span>
+        </button>
+
+        {/* Tab 4: Security / Ripple */}
         <button
           className={`mobile-nav-btn ${activeTab === 'ripple' ? 'active' : ''}`}
           onClick={() => setActiveTab('ripple')}
-          aria-label="Sector Ripple"
+          aria-label="Security and Ripple"
         >
-          <Cpu size={20} />
-          <span className="mobile-nav-label">Ripple</span>
-        </button>
-
-        {/* Tab 4: Model Benchmarks */}
-        <button
-          className={`mobile-nav-btn ${activeTab === 'eval' ? 'active' : ''}`}
-          onClick={() => setActiveTab('eval')}
-          aria-label="Model Evaluation"
-        >
-          <ShieldAlert size={20} />
-          <span className="mobile-nav-label">Eval</span>
+          <ShieldCheck size={20} />
+          <span className="mobile-nav-label">Security</span>
         </button>
       </nav>
     </div>
   );
 }
+

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, Bell, ShieldAlert, Cpu, Briefcase } from 'lucide-react';
+import { Activity, Bell, ShieldAlert, Cpu, Briefcase, TrendingUp } from 'lucide-react';
 
 export default function Navbar({ activeTab, setActiveTab, unreadAlertCount, onBellClick }) {
   return (
@@ -30,7 +30,14 @@ export default function Navbar({ activeTab, setActiveTab, unreadAlertCount, onBe
           onClick={() => setActiveTab('terminal')}
         >
           <Activity size={15} />
-          Live Terminal
+          Risk Timeline
+        </button>
+        <button
+          className={`nav-tab-btn ${activeTab === 'activity' ? 'active' : ''}`}
+          onClick={() => setActiveTab('activity')}
+        >
+          <TrendingUp size={15} />
+          Stock Activity
         </button>
         <button
           className={`nav-tab-btn ${activeTab === 'ripple' ? 'active' : ''}`}

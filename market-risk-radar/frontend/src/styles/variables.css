@@ -1,58 +1,69 @@
 /* ==========================================================================
-   VARIABLES.CSS - MarketPulse Risk Radar Theme Tokens
-   High-Contrast Obsidian Fintech Design System
+   VARIABLES.CSS - Stitch Design System Tokens (Project 12994380406499079518)
+   Light & Pastel Institutional Fintech Palette
    ========================================================================== */
 
 :root {
-  /* Core Color Palette */
-  --bg-obsidian: #0B0F17;
-  --bg-surface: #0F1622;
-  --bg-card: #131A26;
-  --bg-card-hover: #172131;
-  --bg-card-active: #1C273A;
-  --bg-input: #0B1019;
+  /* Core Surface & Canvas Colors (Light/Pastel) */
+  --bg-obsidian: #F9F9FF;           /* Main page background */
+  --bg-surface: #FFFFFF;            /* Surface background */
+  --bg-card: #FFFFFF;               /* Standard card background */
+  --bg-card-hover: #F1F3FF;         /* Card hover state */
+  --bg-card-active: #E9EDFF;        /* Card active state */
+  --bg-input: #FFFFFF;              /* Input background */
   
   /* Borders & Dividers */
-  --border-subtle: #1E293B;
-  --border-light: #2D3D56;
-  --border-focus: #3B82F6;
+  --border-subtle: #E9EDFF;
+  --border-light: #DCE2F7;
+  --border-focus: #5E3BDB;
   
-  /* Brand & Accent Colors */
-  --accent-electric: #3B82F6;
-  --accent-blue-hover: #2563EB;
-  --accent-blue-glow: rgba(59, 130, 246, 0.25);
+  /* Primary Stitch Brand Accents (Vibrant Violet / Indigo) */
+  --accent-electric: #5E3BDB;
+  --accent-blue-hover: #481BC6;
+  --accent-blue-glow: rgba(94, 59, 219, 0.2);
+  --primary-gradient: linear-gradient(135deg, #5E3BDB 0%, #7858F5 100%);
   
-  /* Financial Signal Semantics */
-  --color-emerald: #10B981;
-  --color-emerald-bg: rgba(16, 185, 129, 0.12);
-  --color-emerald-border: rgba(16, 185, 129, 0.35);
+  /* Financial Signal Semantics (Pastel Foundations) */
+  --color-emerald: #15803D;
+  --color-emerald-bg: #DCFCE7;
+  --color-emerald-border: rgba(22, 163, 74, 0.3);
   
-  --color-amber: #F59E0B;
-  --color-amber-bg: rgba(245, 158, 11, 0.12);
-  --color-amber-border: rgba(245, 158, 11, 0.35);
+  --color-amber: #B45309;
+  --color-amber-bg: #FEF3C7;
+  --color-amber-border: rgba(217, 119, 6, 0.3);
   
-  --color-crimson: #EF4444;
-  --color-crimson-bg: rgba(239, 68, 68, 0.12);
-  --color-crimson-border: rgba(239, 68, 68, 0.35);
-  --color-crimson-glow: rgba(239, 68, 68, 0.3);
+  --color-crimson: #DC2626;
+  --color-crimson-bg: #FEE2E2;
+  --color-crimson-border: rgba(220, 38, 38, 0.3);
+  --color-crimson-glow: rgba(220, 38, 38, 0.2);
 
-  --color-purple: #8B5CF6;
-  --color-purple-bg: rgba(139, 92, 246, 0.12);
-  --color-purple-border: rgba(139, 92, 246, 0.35);
+  --color-purple: #5E3BDB;
+  --color-purple-bg: #E6DEFF;
+  --color-purple-border: rgba(94, 59, 219, 0.3);
 
-  --color-cyan: #06B6D4;
-  --color-cyan-bg: rgba(6, 182, 212, 0.12);
-  --color-cyan-border: rgba(6, 182, 212, 0.35);
+  --color-cyan: #0284C7;
+  --color-cyan-bg: #BAE6FD;
+  --color-cyan-border: rgba(2, 132, 199, 0.3);
+
+  /* Stitch Pastel Card Tokens */
+  --card-safe-bg: linear-gradient(135deg, #5E3BDB 0%, #7858F5 100%);
+  --card-safe-text: #FFFFFF;
+  --card-risk-bg: #BAE6FD;
+  --card-risk-text: #001F2A;
+  --card-alert-bg: #CEEE93;
+  --card-alert-text: #131F00;
+  --card-macro-bg: #FEF9C3;
+  --card-banking-bg: #FFE4E6;
 
   /* Typography Colors */
-  --text-primary: #F8FAFC;
-  --text-secondary: #94A3B8;
-  --text-muted: #64748B;
-  --text-inverse: #0B0F17;
+  --text-primary: #141B2B;
+  --text-secondary: #484555;
+  --text-muted: #797586;
+  --text-inverse: #FFFFFF;
 
   /* Typography Font Stacks */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'Roboto Mono', 'Consolas', monospace;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 
   /* Spacing Scale */
   --space-2xs: 4px;
@@ -64,16 +75,16 @@
   --space-2xl: 32px;
 
   /* Radii */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
   --radius-full: 9999px;
 
-  /* Shadows */
-  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
-  --shadow-elevation: 0 10px 30px rgba(0, 0, 0, 0.5);
-  --shadow-glow-blue: 0 0 25px rgba(59, 130, 246, 0.2);
-  --shadow-glow-crimson: 0 0 25px rgba(239, 68, 68, 0.25);
+  /* Shadows (Soft & Clean) */
+  --shadow-card: 0 4px 20px rgba(94, 59, 219, 0.05), 0 1px 4px rgba(0, 0, 0, 0.04);
+  --shadow-elevation: 0 12px 32px rgba(17, 24, 39, 0.08);
+  --shadow-glow-blue: 0 4px 14px rgba(94, 59, 219, 0.25);
+  --shadow-glow-crimson: 0 4px 14px rgba(220, 38, 38, 0.2);
 
   /* Transitions */
   --transition-fast: 0.15s ease;

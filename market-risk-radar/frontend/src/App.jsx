@@ -20,7 +20,7 @@ import MobileBottomNav from './components/MobileBottomNav';
 const API_BASE = '';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('terminal');
+  const [activeTab, setActiveTab] = useState('portfolio');
   const [newsList, setNewsList] = useState([]);
   const [watchlist, setWatchlist] = useState([]);
   const [kpis, setKpis] = useState(null);
@@ -327,6 +327,13 @@ export default function App() {
             onClearPortfolio={handleClearPortfolio}
             isLoading={isPortfolioLoading}
           />
+        )}
+
+        {activeTab === 'activity' && (
+          <div style={{ maxWidth: '860px', margin: '0 auto', width: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+            <PriceOverlayChart initialTicker="INDIGO.NS" />
+            <SentimentTrendChart newsList={newsList} />
+          </div>
         )}
 
         {activeTab === 'ripple' && (

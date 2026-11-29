@@ -21,7 +21,7 @@ CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 if CURRENT_DIR not in sys.path:
     sys.path.insert(0, CURRENT_DIR)
 
-from nlp_engine import analyze_headline, KNOWLEDGE_GRAPH, clean_text
+from nlp_engine import analyze_headline, fast_analyze_sample, KNOWLEDGE_GRAPH, clean_text
 from database import (
     init_db, save_holdings, get_holdings, clear_holdings,
     save_portfolio_snapshot, get_portfolio_snapshots,
@@ -125,7 +125,7 @@ class UpdateHoldingsRequest(BaseModel):
 
 
 def init_news_history():
-    """Pre-populates NEWS_HISTORY with pre-analyzed samples from sample_news.json."""
+    """Pre-populates NEWS_HISTORY with pre-analyzed samples from sample_news.json in <1ms without model overhead."""
     global NEWS_HISTORY
     sample_path = os.path.join(CURRENT_DIR, "sample_news.json")
     if os.path.exists(sample_path):
@@ -133,18 +133,11 @@ def init_news_history():
             with open(sample_path, "r", encoding="utf-8") as f:
                 samples = json.load(f)
             logger.info(f"Pre-populating {len(samples)} news items from sample_news.json...")
-            for s in samples:
-                analyzed = analyze_headline(
-                    headline=s["headline"],
-                    timestamp=s.get("timestamp"),
-                    source=s.get("source"),
-                    fetch_live_market=False,
-                    run_ml_quant=False,
-                    generate_gemini_brief=False
-                )
-                analyzed["id"] = s.get("id", f"news-{len(NEWS_HISTORY)+1}")
+            for idx, s in enumerate(samples):
+                analyzed = fast_analyze_sample(s)
+                analyzed["id"] = s.get("id", f"news-{idx+1}")
                 NEWS_HISTORY.append(analyzed)
-            logger.info("News history initialized.")
+            logger.info(f"News history initialized successfully ({len(NEWS_HISTORY)} items).")
         except Exception as e:
             logger.error(f"Failed to populate sample news: {e}")
 

@@ -22,6 +22,10 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # Copy backend code
 COPY . .
 
+# Set environment variables for Render production
+ENV RENDER=true \
+    PYTHONUNBUFFERED=1
+
 # Expose default port
 EXPOSE 8000
 

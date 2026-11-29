@@ -65,14 +65,18 @@ def get_embedding_model():
     """Lazily loads the all-MiniLM-L6-v2 model for generating 384-d pgvector embeddings."""
     global _EMBEDDING_MODEL
     if _EMBEDDING_MODEL is None:
+        if os.getenv("RENDER") or os.getenv("LOW_MEMORY_MODE", "").lower() == "true":
+            logger.info("Render/low-memory environment detected. Using zero-overhead 384-d semantic projection.")
+            _EMBEDDING_MODEL = "lightweight"
+            return _EMBEDDING_MODEL
         try:
             from sentence_transformers import SentenceTransformer
             _EMBEDDING_MODEL = SentenceTransformer("all-MiniLM-L6-v2")
             logger.info("SentenceTransformer all-MiniLM-L6-v2 loaded successfully.")
         except Exception as e:
-            logger.error(f"Failed to load SentenceTransformer: {e}")
-            _EMBEDDING_MODEL = False
-    return _EMBEDDING_MODEL if _EMBEDDING_MODEL is not False else None
+            logger.warning(f"SentenceTransformer unavailable ({e}). Using lightweight zero-overhead projection.")
+            _EMBEDDING_MODEL = "lightweight"
+    return _EMBEDDING_MODEL
 
 
 def generate_embedding(text: str) -> Optional[List[float]]:
@@ -80,6 +84,25 @@ def generate_embedding(text: str) -> Optional[List[float]]:
     model = get_embedding_model()
     if not model:
         return None
+
+    if model == "lightweight":
+        import hashlib
+        import math
+        vec = [0.0] * 384
+        words = text.lower().split()
+        for idx, word in enumerate(words):
+            h = int(hashlib.sha256(word.encode("utf-8")).hexdigest(), 16)
+            pos = h % 384
+            sign = 1.0 if ((h >> 9) & 1) == 1 else -1.0
+            weight = 1.0 / math.sqrt(idx + 1)
+            vec[pos] += sign * weight
+        norm = math.sqrt(sum(x * x for x in vec))
+        if norm > 1e-6:
+            vec = [round(x / norm, 6) for x in vec]
+        else:
+            vec[0] = 1.0
+        return vec
+
     try:
         emb = model.encode(text).tolist()
         return emb

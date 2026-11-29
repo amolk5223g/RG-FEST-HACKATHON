@@ -25,18 +25,27 @@ JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24
 
 # Safe OpenCV Cascade Initialization
+FACE_CASCADE = None
+EYE_CASCADE = None
+HAS_CV2 = False
+
 try:
     import cv2
-    FACE_CASCADE = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
-    EYE_CASCADE = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_eye.xml")
-    HAS_CV2 = True
-    logger.info("OpenCV (cv2) initialized successfully with Haar cascades.")
+    if hasattr(cv2, "data") and hasattr(cv2.data, "haarcascades") and hasattr(cv2, "CascadeClassifier"):
+        face_xml = os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")
+        eye_xml = os.path.join(cv2.data.haarcascades, "haarcascade_eye.xml")
+        if os.path.exists(face_xml):
+            FACE_CASCADE = cv2.CascadeClassifier(face_xml)
+        if os.path.exists(eye_xml):
+            EYE_CASCADE = cv2.CascadeClassifier(eye_xml)
+        HAS_CV2 = True
+        logger.info("OpenCV (cv2) initialized successfully with Haar cascades.")
+    elif hasattr(cv2, "imdecode"):
+        HAS_CV2 = True
+        logger.info("OpenCV (cv2) initialized for image decoding.")
 except Exception as e:
-    logger.warning(f"OpenCV (cv2) unavailable or running in degraded mode: {e}")
+    logger.info(f"OpenCV running with PIL fallback: {e}")
     cv2 = None
-    FACE_CASCADE = None
-    EYE_CASCADE = None
-    HAS_CV2 = False
 
 
 def decode_base64_image(base64_str: str) -> Optional[np.ndarray]:

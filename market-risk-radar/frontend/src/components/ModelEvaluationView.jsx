@@ -8,8 +8,8 @@ export default function ModelEvaluationView() {
 
   useEffect(() => {
     Promise.all([
-      fetch('http://localhost:8000/api/metrics').then((r) => r.json()),
-      fetch('http://localhost:8000/api/ml/info').then((r) => r.json())
+      fetch('/api/metrics').then((r) => r.json()),
+      fetch('/api/ml/info').then((r) => r.json())
     ])
       .then(([metricsData, mlData]) => {
         setNlpMetrics(metricsData);

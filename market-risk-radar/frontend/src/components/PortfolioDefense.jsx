@@ -45,7 +45,7 @@ const PIE_COLORS = {
   safe: '#10B981'      // Emerald for Safe / Resilient
 };
 
-const API_BASE = 'http://localhost:8000';
+const API_BASE = '';
 
 const DEFAULT_STRESS_SCENARIOS = [
   {
@@ -275,10 +275,6 @@ INFY.NS,50,1720.00
             <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)' }}>
               Personal Portfolio Defense & Risk Exposure Terminal
             </h2>
-            <span className="supabase-badge" title="Persistent Cloud PostgreSQL Managed by Supabase">
-              <Database size={13} color="#10B981" />
-              Supabase PostgreSQL Live
-            </span>
           </div>
           <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
             Calculates what percentage of your real invested capital is vulnerable to active adverse headlines and 2nd-order ripple cascades.

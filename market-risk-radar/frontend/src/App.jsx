@@ -15,8 +15,9 @@ import WatchlistManager from './components/WatchlistManager';
 import SectorRippleExplorer from './components/SectorRippleExplorer';
 import ModelEvaluationView from './components/ModelEvaluationView';
 import PortfolioDefense from './components/PortfolioDefense';
+import MobileBottomNav from './components/MobileBottomNav';
 
-const API_BASE = 'http://localhost:8000';
+const API_BASE = '';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('terminal');
@@ -336,6 +337,9 @@ export default function App() {
           <ModelEvaluationView />
         )}
       </main>
+
+      {/* Floating Mobile Bottom Navigation (Stitch Design) */}
+      <MobileBottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
     </div>
   );
 }

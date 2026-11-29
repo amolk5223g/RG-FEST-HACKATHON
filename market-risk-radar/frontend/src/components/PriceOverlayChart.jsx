@@ -35,7 +35,7 @@ export default function PriceOverlayChart({ initialTicker = 'TCS.NS' }) {
     let isMounted = true;
     setLoading(true);
 
-    fetch(`http://localhost:8000/api/price/${selectedTicker}`)
+    fetch(`/api/price/${selectedTicker}`)
       .then((res) => res.json())
       .then((data) => {
         if (!isMounted) return;

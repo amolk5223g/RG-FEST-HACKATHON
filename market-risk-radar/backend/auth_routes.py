@@ -117,15 +117,22 @@ async def register_endpoint(req: RegisterRequest):
 
     # 5. Hash password and save user
     pwd_hash = hash_password(req.password)
-    user_row = create_user(
-        user_id=clean_user_id,
-        name=clean_name,
-        email=clean_email,
-        password_hash=pwd_hash,
-        biometric_consent=True
-    )
+    try:
+        user_row = create_user(
+            user_id=clean_user_id,
+            name=clean_name,
+            email=clean_email,
+            password_hash=pwd_hash,
+            biometric_consent=True
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as exc:
+        logger.error(f"Error creating user: {exc}")
+        raise HTTPException(status_code=500, detail=f"Registration database error: {str(exc)}")
+
     if not user_row:
-        raise HTTPException(status_code=500, detail="Failed to create user record in Supabase.")
+        raise HTTPException(status_code=400, detail="Failed to create user account. User ID or Email may already be in use.")
 
     # 6. Save face template
     saved_face = save_face_template(clean_user_id, embedding, model_name="VGG-Face")
@@ -153,6 +160,7 @@ async def register_endpoint(req: RegisterRequest):
 
 
 @router.post("/login/step1")
+@router.post("/login-step1")
 async def login_step1_credentials(req: LoginStep1Request):
     """
     Step 1 of mandatory 2-step verification:
@@ -208,6 +216,7 @@ async def login_step1_credentials(req: LoginStep1Request):
 
 
 @router.post("/login/step2-face")
+@router.post("/login-step2-face")
 async def login_step2_face_verification(req: LoginStep2FaceRequest):
     """
     Step 2 of mandatory 2-step verification:

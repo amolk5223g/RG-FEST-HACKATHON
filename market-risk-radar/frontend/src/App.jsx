@@ -16,8 +16,7 @@ import SectorRippleExplorer from './components/SectorRippleExplorer';
 import ModelEvaluationView from './components/ModelEvaluationView';
 import PortfolioDefense from './components/PortfolioDefense';
 import MobileBottomNav from './components/MobileBottomNav';
-
-const API_BASE = '';
+import { API_BASE } from './apiConfig';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('portfolio');

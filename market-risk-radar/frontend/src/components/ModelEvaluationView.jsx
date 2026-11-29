@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, CheckCircle2, XCircle, Info, FileText, Database, LineChart, Cpu, BarChart2 } from 'lucide-react';
+import { API_BASE } from '../apiConfig';
 
 export default function ModelEvaluationView() {
   const [nlpMetrics, setNlpMetrics] = useState(null);
@@ -8,8 +9,8 @@ export default function ModelEvaluationView() {
 
   useEffect(() => {
     Promise.all([
-      fetch('/api/metrics').then((r) => r.json()),
-      fetch('/api/ml/info').then((r) => r.json())
+      fetch(`${API_BASE}/api/metrics`).then((r) => r.json()),
+      fetch(`${API_BASE}/api/ml/info`).then((r) => r.json())
     ])
       .then(([metricsData, mlData]) => {
         setNlpMetrics(metricsData);

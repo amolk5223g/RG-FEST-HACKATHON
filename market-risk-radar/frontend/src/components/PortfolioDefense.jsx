@@ -33,8 +33,11 @@ import {
   Landmark,
   Car,
   Table,
-  LayoutGrid
+  LayoutGrid,
+  Printer
 } from 'lucide-react';
+import ExecutiveRiskReportModal from './ExecutiveRiskReportModal';
+import { API_BASE } from '../apiConfig';
 import {
   PieChart,
   Pie,
@@ -53,8 +56,6 @@ const PIE_COLORS = {
   ripple: '#F59E0B',   // Warm Amber for 2nd-Order Ripple
   safe: '#10B981'      // Soft Emerald for Safe / Resilient
 };
-
-const API_BASE = '';
 
 const DEFAULT_STRESS_SCENARIOS = [
   {
@@ -105,6 +106,7 @@ export default function PortfolioDefense({
   const [showBalance, setShowBalance] = useState(true);
   const [viewMode, setViewMode] = useState('cards'); // 'cards' (Stitch mobile/tablet) or 'table' (desktop audit)
   const [showStressTester, setShowStressTester] = useState(true);
+  const [showReportModal, setShowReportModal] = useState(false);
 
   // Macro "What-If" Stress Tester state
   const [activeScenarioId, setActiveScenarioId] = useState(null);
@@ -434,6 +436,16 @@ INFY.NS,50,1720.00
         >
           <Sparkles size={15} />
           {isLoading ? 'Analyzing...' : 'Analyze'}
+        </button>
+
+        <button
+          className="action-pill-btn"
+          onClick={() => setShowReportModal(true)}
+          title="Generate & print Institutional CRO Risk Audit Report"
+          style={{ background: '#F1F3FF', border: '1px solid rgba(94, 59, 219, 0.15)', color: '#5E3BDB' }}
+        >
+          <Printer size={15} />
+          Export PDF
         </button>
       </div>
 
@@ -1011,6 +1023,15 @@ INFY.NS,50,1720.00
           </p>
         </div>
       )}
+
+      {/* Institutional CRO Risk Report Modal (Print / PDF) */}
+      <ExecutiveRiskReportModal
+        isOpen={showReportModal}
+        onClose={() => setShowReportModal(false)}
+        data={data}
+        isStressed={isStressed}
+        stressResult={stressResult}
+      />
     </div>
   );
 }

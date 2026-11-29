@@ -80,9 +80,50 @@ Allows live testing of 4 macroeconomic shock scenarios:
 
 Displays immediate delta score jumps (`Baseline ➜ Stressed (+Delta%)`), at-risk capital surge (`+₹X,XX,XXX`), estimated Value-at-Risk drawdowns, newly compromised equities, and CRO options hedging protocols.
 
+### 4. Executive CRO Risk Dossier (Print & PDF Export)
+- **One-Click Institutional Risk Report**: Export a print-ready executive dossier compiling the portfolio exposure score, stressed VaR drawdowns, newly exposed equities, and Gemini AI tactical hedging protocols.
+- **Print Optimization**: Formatted with `@media print` stylesheets for clean single/multi-page A4 PDF generation directly from any browser.
+
+### 5. Stitch Light & Pastel Design System (Project 12994380406499079518)
+- Designed with clean light tokens (`#F9F9FF` canvas, `#FFFFFF` elevated cards, `#5E3BDB` electric violet, `#BAE6FD` sky blue, `#CEEE93` pistachio lime).
+- **Desktop & Mobile Friendly**: Fully responsive split workspace on desktop, and floating glassmorphic bottom navigation dock on mobile screens.
+- **3 Signature Views**:
+  - **Screen 3 (Home / Portfolio Radar)**: Greeting, total balance with eye toggle, safe vs. at-risk pastel cards, alert banner, and holdings.
+  - **Screen 2 (Risk Timeline)**: Subnav pills (`Watchlist Alerts` vs `Live Finance Feed`), scan input bar, 2nd-order ripple candidates (`INDIGO.NS`, `ONGC.NS`, `TCS.NS`), and pastel deep-dive cards with "Why It Matters" callouts.
+  - **Screen 1 (Stock Activity)**: Sage olive green wave area chart (`#4B6419`), timeframe pills, aviation sector tailwind banner, and 2x2 bento grid.
+
 ---
 
-## 🚀 Quickstart Guide
+## ☁️ One-Click Cloud Deployment (Vercel + Render)
+
+### 1. Backend on Render (Web Service)
+- **Repo URL**: `https://github.com/amolk5223g/RG-FEST-HACKATHON.git`
+- **Root Directory**: `market-risk-radar/backend`
+- **Runtime**: `Python 3`
+- **Build Command**: `pip install --upgrade pip && pip install -r requirements.txt`
+- **Start Command**: `python -m uvicorn main:app --host 0.0.0.0 --port $PORT`
+- **Health Check Path**: `/api/health`
+- **Environment Variables**:
+  - `GEMINI_API_KEY`: *Your Google Gemini API Key*
+  - `TAVILY_API_KEY`: *Your Tavily Finance Search API Key*
+  - `GEMINI_MODEL`: `gemini-2.5-flash`
+  - `SUPABASE_URL`: `https://yidgqozwbdubemgsyvgz.supabase.co`
+  - `SUPABASE_KEY`: *Your Supabase Publishable / Service Key*
+  - `DATABASE_URL`: `postgresql://postgres:[PASSWORD]@db.yidgqozwbdubemgsyvgz.supabase.co:5432/postgres`
+
+*(Alternatively, use the included `render.yaml` Blueprint for 1-click provisioning).*
+
+### 2. Frontend on Vercel
+- **Root Directory**: `market-risk-radar/frontend` (or root with provided `vercel.json`)
+- **Framework Preset**: `Vite`
+- **Build Command**: `npm run build`
+- **Output Directory**: `dist`
+- **Environment Variables**:
+  - `VITE_API_BASE_URL`: `https://your-render-backend-service.onrender.com` (Leave blank if using Vercel proxy rewrite)
+
+---
+
+## 🚀 Local Quickstart Guide
 
 ### 1. Prerequisites
 - Python 3.11+
@@ -111,7 +152,7 @@ cd market-risk-radar/frontend
 npm install
 npm run dev
 ```
-Open **`http://localhost:5175/`** in your browser.
+Open **`http://localhost:3000/`** in your browser.
 
 ---
 

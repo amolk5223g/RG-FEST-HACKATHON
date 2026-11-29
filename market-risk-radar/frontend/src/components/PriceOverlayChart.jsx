@@ -21,6 +21,7 @@ import {
   Search,
   SlidersHorizontal
 } from 'lucide-react';
+import { API_BASE } from '../apiConfig';
 
 const POPULAR_TICKERS = [
   'INDIGO.NS',
@@ -88,7 +89,7 @@ export default function PriceOverlayChart({ initialTicker = 'INDIGO.NS' }) {
     let isMounted = true;
     setLoading(true);
 
-    fetch(`/api/price/${selectedTicker}`)
+    fetch(`${API_BASE}/api/price/${selectedTicker}`)
       .then((res) => res.json())
       .then((data) => {
         if (!isMounted) return;

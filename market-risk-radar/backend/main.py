@@ -736,6 +736,18 @@ async def get_sectors_overview():
     }
 
 
+@app.get("/")
+async def root_endpoint():
+    """Root health check for Render / Cloud deployment."""
+    return {
+        "status": "online",
+        "service": "MarketPulse Risk Radar API",
+        "version": "1.0.0",
+        "documentation": "/docs",
+        "health_check": "/api/health"
+    }
+
+
 @app.get("/api/health")
 async def health_check():
     """Quad-Engine health status."""

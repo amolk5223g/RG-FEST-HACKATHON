@@ -1,0 +1,10 @@
+{
+  "buildCommand": "cd market-risk-radar/frontend && npm install && npm run build",
+  "outputDirectory": "market-risk-radar/frontend/dist",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

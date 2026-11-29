@@ -170,6 +170,7 @@ def init_db():
     conn = get_db_connection()
     if not conn:
         logger.warning("Supabase DB connection unavailable at startup. Local SQLite fallback is active.")
+        seed_demo_accounts()
         return False
 
     try:
@@ -304,13 +305,73 @@ def init_db():
             """)
             conn.commit()
             logger.info("Supabase PostgreSQL public.* tables verified and initialized.")
+            seed_demo_accounts()
             return True
     except Exception as e:
         logger.error(f"Failed to initialize database tables: {e}")
         conn.rollback()
+        seed_demo_accounts()
         return False
     finally:
         conn.close()
+
+
+def seed_demo_accounts():
+    """Seeds or updates default demo accounts with valid bcrypt hashes."""
+    demo_users = [
+        {
+            "user_id": "amol_patil",
+            "name": "Amol Patil",
+            "email": "amol@fintech.in",
+            "password_hash": "$2b$12$9DEoovmE5VNdBgMUi0lFlepNPFiVuivcR6b9hCDuE5ZyZoFqsCSsK"  # Amol@12345
+        },
+        {
+            "user_id": "demo_investor",
+            "name": "Institutional Investor",
+            "email": "demo@marketpulse.in",
+            "password_hash": "$2b$12$9DEoovmE5VNdBgMUi0lFlepNPFiVuivcR6b9hCDuE5ZyZoFqsCSsK"  # Amol@12345
+        }
+    ]
+
+    # Seed in Supabase PostgreSQL
+    conn = get_db_connection()
+    if conn:
+        try:
+            with conn.cursor() as cur:
+                for u in demo_users:
+                    cur.execute("""
+                    INSERT INTO public.users (user_id, name, email, password_hash, face_registered, biometric_consent)
+                    VALUES (%s, %s, %s, %s, TRUE, TRUE)
+                    ON CONFLICT (user_id) DO UPDATE
+                    SET password_hash = EXCLUDED.password_hash,
+                        email = EXCLUDED.email,
+                        name = EXCLUDED.name,
+                        updated_at = CURRENT_TIMESTAMP;
+                    """, (u["user_id"], u["name"], u["email"], u["password_hash"]))
+                conn.commit()
+                logger.info("Demo accounts seeded in Supabase PostgreSQL.")
+        except Exception as e:
+            logger.warning(f"Note on Supabase demo seeding: {e}")
+            conn.rollback()
+        finally:
+            conn.close()
+
+    # Seed in SQLite
+    s_conn = get_sqlite_conn()
+    try:
+        s_cur = s_conn.cursor()
+        now_iso = datetime.now(timezone.utc).isoformat()
+        for u in demo_users:
+            s_cur.execute("""
+            INSERT OR REPLACE INTO users (user_id, name, email, password_hash, face_registered, biometric_consent, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 1, 1, ?, ?);
+            """, (u["user_id"], u["name"], u["email"], u["password_hash"], now_iso, now_iso))
+        s_conn.commit()
+        logger.info("Demo accounts seeded in SQLite fallback.")
+    except Exception as se:
+        logger.warning(f"Note on SQLite demo seeding: {se}")
+    finally:
+        s_conn.close()
 
 
 # --------------------------------------------------------------------------

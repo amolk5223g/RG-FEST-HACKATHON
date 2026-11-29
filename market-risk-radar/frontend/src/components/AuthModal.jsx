@@ -104,17 +104,6 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
       setErrorMsg("All registration fields are required.");
       return;
     }
-    if (!biometricConsent) {
-      setErrorMsg("Explicit biometric consent is required to securely register your facial template.");
-      return;
-    }
-
-    const faceBase64 = captureFrameBase64();
-    if (!faceBase64) {
-      setErrorMsg("Could not capture camera frame. Ensure webcam is active and your face is visible.");
-      return;
-    }
-
     setIsLoading(true);
     try {
       const resp = await fetch(`${API_BASE}/api/auth/register`, {
@@ -122,10 +111,9 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           user_id: userId.trim(),
-          full_name: fullName.trim(),
           email: email.trim(),
           password: password,
-          face_image_base64: faceBase64
+          full_name: fullName.trim()
         })
       });
 
@@ -134,12 +122,13 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
         throw new Error(data.detail || "Registration failed.");
       }
 
-      setSuccessMsg("Account & Biometric Face Template registered successfully in Supabase! Proceeding to 3-factor login.");
-      setTimeout(() => {
-        setMode('login');
-        setLoginStep(1);
-        setSuccessMsg('');
-      }, 1500);
+      setSuccessMsg("Account created successfully!");
+      if (data.token) {
+        localStorage.setItem('marketpulse_token', data.token);
+        localStorage.setItem('marketpulse_user', JSON.stringify(data.user));
+        if (onAuthSuccess) onAuthSuccess(data.user, data.token);
+        setTimeout(() => onClose(), 500);
+      }
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -148,7 +137,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
   };
 
   // --------------------------------------------------------------------------
-  // Login: Step 1 (User ID + Password Verification)
+  // Login: Email / User ID + Password Verification
   // --------------------------------------------------------------------------
   const handleLoginStep1 = async (e) => {
     e.preventDefault();
@@ -156,16 +145,17 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
     setSuccessMsg('');
 
     if (!userId.trim() || !password) {
-      setErrorMsg("Please enter both User ID and Password.");
+      setErrorMsg("Please enter both Email/User ID and Password.");
       return;
     }
 
     setIsLoading(true);
     try {
-      const resp = await fetch(`${API_BASE}/api/auth/login/step1`, {
+      const resp = await fetch(`${API_BASE}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          email: userId.trim(),
           user_id: userId.trim(),
           password: password
         })
@@ -176,9 +166,13 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
         throw new Error(data.detail || "Invalid credentials.");
       }
 
-      setTempToken(data.temp_token);
-      setSuccessMsg("Credentials validated! Step 2: Camera Face Verification required.");
-      setLoginStep(2);
+      setSuccessMsg("Signed in successfully!");
+      if (data.token) {
+        localStorage.setItem('marketpulse_token', data.token);
+        localStorage.setItem('marketpulse_user', JSON.stringify(data.user));
+        if (onAuthSuccess) onAuthSuccess(data.user, data.token);
+        setTimeout(() => onClose(), 500);
+      }
     } catch (err) {
       setErrorMsg(err.message);
     } finally {

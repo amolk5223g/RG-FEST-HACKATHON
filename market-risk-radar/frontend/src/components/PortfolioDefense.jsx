@@ -219,7 +219,7 @@ export default function PortfolioDefense({
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
-      processFile(file);
+      handleUploadFileDirect(file);
     }
   };
 
@@ -228,7 +228,46 @@ export default function PortfolioDefense({
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (file) {
-      processFile(file);
+      handleUploadFileDirect(file);
+    }
+  };
+
+  const handleUploadFileDirect = async (file) => {
+    if (!file || !file.name.endsWith('.csv')) {
+      alert('Please upload a valid .csv file');
+      return;
+    }
+    const uid = currentUser?.user_id || 'default_user';
+    setUploadStatus('Uploading & saving CSV to Supabase database...');
+
+    try {
+      // 1. Send file directly to backend API
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('form_user_id', uid);
+
+      const res = await fetch(`${API_BASE}/api/portfolio/upload-csv?user_id=${encodeURIComponent(uid)}`, {
+        method: 'POST',
+        body: formData
+      });
+      const json = await res.json();
+      if (!res.ok || json.status !== 'success') {
+        throw new Error(json.detail || 'Upload to database failed.');
+      }
+
+      setUploadStatus(`Success! Stored ${json.data?.holdings?.length || 0} holdings & CSV in Supabase.`);
+      setTimeout(() => setUploadStatus(null), 4000);
+
+      // Parse locally to populate preview state
+      processFile(file, false);
+
+      // Refresh parent dashboard
+      if (onRefresh) onRefresh(uid);
+      fetchAiReport();
+    } catch (err) {
+      console.error('Direct CSV upload failed, opening preview modal:', err);
+      setUploadStatus(`Upload notice: ${err.message}. Opening editor...`);
+      processFile(file, true);
     }
   };
 
@@ -252,7 +291,7 @@ export default function PortfolioDefense({
     }
   };
 
-  const processFile = (file) => {
+  const processFile = (file, openModal = true) => {
     if (!file.name.endsWith('.csv')) {
       alert('Please upload a valid .csv file');
       return;
@@ -304,7 +343,9 @@ export default function PortfolioDefense({
 
       setPreviewHoldings(parsedHoldings);
       setPreviewFilename(file.name);
-      setShowCsvPreview(true);
+      if (openModal) {
+        setShowCsvPreview(true);
+      }
     };
     reader.readAsText(file);
   };
@@ -387,7 +428,9 @@ INFY.NS,50,1720.00
       <div className="stitch-greeting-row">
         <div className="greeting-text-wrap">
           <span className="greeting-sub">Good Morning</span>
-          <h1 className="greeting-title">Welcome back, Amol!</h1>
+          <h1 className="greeting-title">
+            Welcome back, {currentUser?.full_name ? currentUser.full_name.split(' ')[0] : (currentUser?.user_id || 'Investor')}!
+          </h1>
         </div>
 
         <div className="greeting-avatar-wrap">
@@ -492,6 +535,21 @@ INFY.NS,50,1720.00
         >
           <Upload size={15} />
           Upload CSV
+        </button>
+
+        <button
+          className="action-pill-btn secondary"
+          onClick={() => {
+            if (data.holdings && data.holdings.length > 0) {
+              setPreviewHoldings(data.holdings);
+              setPreviewFilename('active_portfolio.csv');
+            }
+            setShowCsvPreview(true);
+          }}
+          title="Open interactive holdings spreadsheet editor"
+        >
+          <Table size={15} color="#5E3BDB" />
+          Edit Holdings Table
         </button>
 
         <button

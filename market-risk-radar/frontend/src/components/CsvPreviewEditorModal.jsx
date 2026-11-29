@@ -116,6 +116,7 @@ export default function CsvPreviewEditorModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           user_id: userId,
+          filename: filename || 'portfolio.csv',
           holdings: validRows
         })
       });
@@ -123,6 +124,12 @@ export default function CsvPreviewEditorModal({
       const json = await resp.json();
       if (!resp.ok || json.status !== 'success') {
         throw new Error(json.detail || "Failed to save holdings to Supabase.");
+      }
+
+      try {
+        localStorage.setItem(`marketpulse_holdings_${userId}`, JSON.stringify(validRows));
+      } catch (cacheErr) {
+        // Non-critical local storage cache
       }
 
       if (onSaveSuccess) {

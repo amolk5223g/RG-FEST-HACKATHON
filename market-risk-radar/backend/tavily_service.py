@@ -131,3 +131,61 @@ def fetch_live_market_context(
             "results": [],
             "combined_market_snippet": ""
         }
+
+
+def verify_headline_facts_via_tavily(headline: str, max_results: int = 4) -> Dict[str, Any]:
+    """
+    Executes a forensic real-time fact-checking search using Tavily API.
+    Searches authoritative financial news wire services for verification of specific claims.
+    """
+    client = get_tavily_client()
+    if client is None:
+        return {
+            "status": "disabled",
+            "query": "",
+            "results": [],
+            "combined_snippet": ""
+        }
+
+    import re
+    clean_h = headline.strip()
+    clean_h = re.sub(r'https?://\S+', '', clean_h).strip()
+    query = f"{clean_h[:120]} financial news fact check NSE BSE India"
+
+    logger.info(f"Querying Tavily Fact-Check: '{query}'")
+    try:
+        response = client.search(
+            query=query,
+            topic="finance",
+            max_results=max_results,
+            include_answer=True
+        )
+        results = response.get("results", [])
+        cleaned_results = []
+        snippets = []
+        for r in results:
+            cleaned_results.append({
+                "title": r.get("title", ""),
+                "url": r.get("url", ""),
+                "content": r.get("content", "")[:350],
+                "score": round(float(r.get("score", 0.0)), 4)
+            })
+            if r.get("content"):
+                snippets.append(r["content"][:250])
+
+        return {
+            "status": "success",
+            "query": query,
+            "answer": response.get("answer", ""),
+            "results": cleaned_results,
+            "combined_snippet": " ".join(snippets)
+        }
+    except Exception as e:
+        logger.warning(f"Tavily fact-check search failed: {e}")
+        return {
+            "status": "error",
+            "error_message": str(e),
+            "query": query,
+            "results": [],
+            "combined_snippet": ""
+        }

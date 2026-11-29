@@ -54,6 +54,121 @@ export default function NewsImpactReport({ impact, onDismiss }) {
       </div>
 
       {/* ==================================================================== */}
+      {/* 0. Real vs. Fake News Verification & Forensic Risk Audit */}
+      {/* ==================================================================== */}
+      {impact.fact_check && (
+        <div 
+          className="fact-check-alert-card"
+          style={{
+            padding: '16px 20px',
+            borderRadius: '12px',
+            background: impact.fact_check.is_fake 
+              ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(185, 28, 28, 0.08) 100%)'
+              : 'linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.08) 100%)',
+            border: impact.fact_check.is_fake 
+              ? '2px solid rgba(239, 68, 68, 0.7)'
+              : '1px solid rgba(16, 185, 129, 0.5)',
+            boxShadow: impact.fact_check.is_fake ? '0 0 24px rgba(239, 68, 68, 0.22)' : 'none',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px'
+          }}
+        >
+          {/* Top Verdict Row */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              {impact.fact_check.is_fake ? (
+                <div style={{ 
+                  background: '#EF4444', color: '#fff', 
+                  padding: '6px 12px', borderRadius: '8px', 
+                  fontSize: '13px', fontWeight: 800, 
+                  display: 'flex', alignItems: 'center', gap: '6px',
+                  boxShadow: '0 0 12px rgba(239, 68, 68, 0.4)'
+                }}>
+                  <AlertTriangle size={16} />
+                  {impact.fact_check.verdict_title || '🚨 FAKE / FABRICATED FINANCIAL NEWS DETECTED'}
+                </div>
+              ) : (
+                <div style={{ 
+                  background: '#10B981', color: '#fff', 
+                  padding: '6px 12px', borderRadius: '8px', 
+                  fontSize: '13px', fontWeight: 800, 
+                  display: 'flex', alignItems: 'center', gap: '6px'
+                }}>
+                  <CheckCircle2 size={16} />
+                  {impact.fact_check.verdict_title || '✅ VERIFIED AUTHENTIC FINANCIAL NEWS'}
+                </div>
+              )}
+              
+              <span style={{ 
+                fontSize: '12px', 
+                color: impact.fact_check.is_fake ? '#F87171' : '#34D399', 
+                fontWeight: 700,
+                background: impact.fact_check.is_fake ? 'rgba(239, 68, 68, 0.15)' : 'rgba(16, 185, 129, 0.15)',
+                padding: '4px 10px', borderRadius: '6px',
+                border: impact.fact_check.is_fake ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(16, 185, 129, 0.3)'
+              }}>
+                Credibility Score: {impact.fact_check.credibility_score}%
+              </span>
+            </div>
+
+            <span style={{ fontSize: '11px', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Forensic Verification (Tavily Search + LLM Fact-Checker)
+            </span>
+          </div>
+
+          {/* Explanation */}
+          <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.5, color: 'var(--text-primary)' }}>
+            {impact.fact_check.explanation}
+          </p>
+
+          {/* Disinformation Red Flags */}
+          {impact.fact_check.disinformation_red_flags && impact.fact_check.disinformation_red_flags.length > 0 && (
+            <div style={{ background: 'rgba(239, 68, 68, 0.08)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: '#EF4444', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <ShieldAlert size={14} /> Disinformation Indicators Flagged:
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                {impact.fact_check.disinformation_red_flags.map((flag, idx) => (
+                  <li key={idx} style={{ marginBottom: '3px' }}>{flag}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Critical Risks Highlight (Especially for Fake News) */}
+          {impact.fact_check.is_fake && impact.fact_check.fake_news_risks && impact.fact_check.fake_news_risks.length > 0 && (
+            <div style={{ 
+              background: 'rgba(20, 27, 43, 0.7)', 
+              borderLeft: '4px solid #EF4444', 
+              padding: '12px 14px', 
+              borderRadius: '0 8px 8px 0' 
+            }}>
+              <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#F87171', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <AlertTriangle size={15} color="#EF4444" />
+                CRITICAL INVESTOR HAZARDS & FINANCIAL RISKS:
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '8px' }}>
+                {impact.fact_check.fake_news_risks.map((risk, idx) => (
+                  <div key={idx} style={{ 
+                    fontSize: '12px', 
+                    color: 'var(--text-secondary)', 
+                    lineHeight: 1.45,
+                    background: 'rgba(239, 68, 68, 0.06)',
+                    padding: '8px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid rgba(239, 68, 68, 0.18)'
+                  }}>
+                    • {risk}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ==================================================================== */}
       {/* 1. News Summary */}
       {/* ==================================================================== */}
       <div className="impact-section-card">

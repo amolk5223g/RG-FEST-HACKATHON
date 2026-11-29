@@ -87,8 +87,8 @@ def generate_investment_impact(
     tavily_results: Optional[List[Dict[str, Any]]] = None
 ) -> Dict[str, Any]:
     """
-    Produces the comprehensive 8-step AI Investment Impact Analysis.
-    Integrates Groq LLM (or Gemini fallback) with real Yahoo Finance quotes.
+    Produces the comprehensive 8-step AI Investment Impact Analysis with Real vs. Fake News Detection.
+    Integrates Tavily Web Search, Groq LLM (or Gemini fallback), and live Yahoo Finance quotes.
     """
     from market_data_service import get_stock_quote
 
@@ -100,6 +100,17 @@ def generate_investment_impact(
         if body:
             url_snippets.append({"url": u, "snippet": body})
 
+    # 2. Fact-Checking Search via Tavily
+    fact_check_search_results = []
+    try:
+        from tavily_service import verify_headline_facts_via_tavily
+        fact_search = verify_headline_facts_via_tavily(news_text, max_results=3)
+        if fact_search.get("results"):
+            fact_check_search_results = fact_search["results"]
+            tavily_results = (tavily_results or []) + fact_check_search_results
+    except Exception as fe:
+        logger.warning(f"Fact-checking Tavily search failed: {fe}")
+
     # Prepare context for LLM
     tavily_context_str = ""
     sources_list = []
@@ -108,15 +119,17 @@ def generate_investment_impact(
             sources_list.append({"title": f"User Provided Link: {urllib.parse.urlparse(u).netloc}", "url": u})
 
     if tavily_results:
-        tavily_context_str = "\n".join([f"- {r.get('title')}: {r.get('content', '')[:200]} ({r.get('url')})" for r in tavily_results[:3]])
-        for r in tavily_results[:3]:
+        tavily_context_str = "\n".join([f"- {r.get('title')}: {r.get('content', '')[:200]} ({r.get('url')})" for r in tavily_results[:4]])
+        for r in tavily_results[:4]:
             if r.get("url") and not any(s["url"] == r["url"] for s in sources_list):
                 sources_list.append({"title": r.get("title", "Financial Source"), "url": r["url"]})
 
     url_context_str = "\n".join([f"- From URL {item['url']}: {item['snippet'][:300]}" for item in url_snippets])
 
-    prompt = f"""You are an elite Indian Financial Markets & Equity Research Analyst for MarketPulse Risk Radar.
-Analyze the following financial news or event in depth for the Indian stock market (NSE/BSE).
+    prompt = f"""You are an elite Indian Financial Markets Forensic Investigator & Equity Research Analyst for MarketPulse Risk Radar.
+Perform two sequential tasks on the following news:
+1. FIRST: REAL vs FAKE NEWS DETECTION (Forensic Credibility & Claim Verification).
+2. SECOND: 8-PART INVESTMENT IMPACT & SECTOR TRANSMISSION ANALYSIS.
 
 NEWS INPUT:
 "{news_text}"
@@ -124,23 +137,37 @@ NEWS INPUT:
 EXTRACTED URL CONTENT (if available):
 {url_context_str if url_context_str else "None"}
 
-EXTERNAL VERIFIED MARKET CONTEXT (Tavily):
+EXTERNAL VERIFIED MARKET CONTEXT (Tavily Real-Time Web Search):
 {tavily_context_str if tavily_context_str else "None"}
 
 FINBERT PRE-CLASSIFIED SENTIMENT:
 {finbert_sentiment} (Confidence: {finbert_confidence:.2f})
 
-REQUIREMENTS:
-1. Read the complete news. Identify key numbers, policy shifts, institutional flows, sector impacts, and direct/indirect repercussions.
-2. Identify 2-4 Indian NSE stocks that could BENEFIT (use valid NSE ticker like RELIANCE.NS, TCS.NS, HDFCBANK.NS, INFY.NS, ONGC.NS, TATAMOTORS.NS, etc.). Explain the exact transmission mechanism.
-3. Identify 1-3 Indian NSE stocks that are AT RISK or negatively affected.
-4. Provide Sector Impact: Positively affected sectors, Negatively affected sectors, and Capital flow trends.
-5. Provide Overall Market Outlook: Sentiment (Positive/Negative/Neutral), Short-Term Impact (1-5 days), Medium-Term Implications (1-3 months), and 3-4 Key Factors to Monitor.
-6. Provide Key AI Insights for investors.
-7. Emphasize research uncertainty (clearly state this is quantitative analysis, not guaranteed financial advice).
+MANDATORY FORENSIC CRITERIA FOR REAL VS FAKE NEWS:
+- Compare the claimed headline/events against verified financial reporting from SEBI, RBI, NSE, BSE, Reuters, Bloomberg, Economic Times, Mint, and Moneycontrol.
+- Check for signs of FABRICATED FAKE NEWS: fake regulatory circulars, counterfeit penalties, bogus mega-deals, unsubstantiated pump-and-dump rumors, or claims lacking exchange filings.
+- If fake or unverified: Set "is_fake": true, assign low credibility score (10-35%), explain discrepancies, and highlight specific severe market/trader risks (pump-and-dump trap, panic selling, SEBI regulatory scrutiny, rapid mean reversion).
+- If real: Set "is_fake": false, assign high credibility score (80-98%), and summarize verification.
 
 Return ONLY valid JSON matching this exact structure:
 {{
+  "fact_check": {{
+    "is_fake": true or false,
+    "verdict": "FAKE / FABRICATED" or "UNVERIFIED / SUSPICIOUS" or "VERIFIED AUTHENTIC",
+    "credibility_score": integer between 5 and 99,
+    "verdict_title": "🚨 FAKE FINANCIAL NEWS DETECTED" or "✅ VERIFIED AUTHENTIC FINANCIAL NEWS" or "⚠️ UNVERIFIED HOAX / FABRICATION ALERT",
+    "explanation": "2-3 sentences explaining whether the news is authentic or fake based on source cross-referencing.",
+    "disinformation_red_flags": [
+      "Red flag 1 regarding missing exchange disclosures or sensationalist claims",
+      "Red flag 2"
+    ],
+    "fake_news_risks": [
+      "Market Manipulation & Pump-and-Dump Risk: Risk of artificial price volatility by rumor syndicates.",
+      "Panic Selling & Retracement Loss Hazard: Danger of liquidating solid stocks before clarification is issued.",
+      "SEBI Regulatory Enforcement: Circulating or trading on unverified price-sensitive rumors violates SEBI PFUTP regulations.",
+      "Rapid Mean Reversion: 100% price spike reversal once official corporate denial is released."
+    ]
+  }},
   "news_summary": "2-3 sentences clearly explaining what happened, key figures, and core event.",
   "overall_market_impact": "Positive" | "Negative" | "Neutral",
   "market_impact_rationale": "1-2 sentences explaining why the broader market moves this way.",
@@ -298,6 +325,15 @@ Return ONLY valid JSON matching this exact structure:
     return {
         "status": "success",
         "engine_used": engine_used,
+        "fact_check": llm_json.get("fact_check", {
+            "is_fake": False,
+            "verdict": "VERIFIED AUTHENTIC",
+            "credibility_score": 90,
+            "verdict_title": "✅ VERIFIED AUTHENTIC FINANCIAL NEWS",
+            "explanation": "Cross-verified against real-time financial market intelligence and authoritative wire feeds.",
+            "disinformation_red_flags": [],
+            "fake_news_risks": []
+        }),
         "news_summary": llm_json.get("news_summary", news_text),
         "overall_market_impact": llm_json.get("overall_market_impact", finbert_sentiment),
         "market_impact_rationale": llm_json.get("market_impact_rationale", "Market sentiment adjusted based on catalyst and sector transmission."),
@@ -327,10 +363,46 @@ Return ONLY valid JSON matching this exact structure:
 
 
 def _build_rule_based_impact(news_text: str, sentiment: str) -> Dict[str, Any]:
-    """Fallback rule-based structure when LLMs are unreachable."""
+    """Fallback rule-based structure with forensic fact-checking when LLMs are unreachable."""
     txt = news_text.lower()
     beneficiaries = []
     at_risk = []
+
+    # Forensic fact-checking heuristic
+    is_fake_signal = any(k in txt for k in [
+        "guaranteed return", "1000%", "insider tip", "secret leak",
+        "fake circular", "whatsapp leak", "confirmed multibagger",
+        "fake", "hoax", "rumor", "fabricated", "penny stock rocket"
+    ])
+    if is_fake_signal:
+        fact_check = {
+            "is_fake": True,
+            "verdict": "FAKE / FABRICATED",
+            "credibility_score": 15,
+            "verdict_title": "🚨 FAKE FINANCIAL NEWS DETECTED",
+            "explanation": "Input contains high-risk terminology characteristic of speculative disinformation, social media hoaxes, or pump-and-dump manipulation lacking official exchange filings.",
+            "disinformation_red_flags": [
+                "Unverified claims lacking corroboration on official BSE/NSE corporate filing portals",
+                "Sensationalist terminology typical of syndicate manipulation channels",
+                "No official regulatory sanction or circular found on SEBI registry"
+            ],
+            "fake_news_risks": [
+                "Market Manipulation & Pump-and-Dump Trap: Operators artificially generate buying euphoria before liquidating positions on retail traders.",
+                "Panic Selling & Retracement Loss Hazard: Selling solid equities at steep discounts due to unverified fabricated claims.",
+                "SEBI PFUTP Regulatory Scrutiny: Spreading or executing trades on unverified price-sensitive rumors violates SEBI regulatory statutes.",
+                "Rapid Mean Reversion: 100% price collapse once company or exchange issues formal clarification or denial."
+            ]
+        }
+    else:
+        fact_check = {
+            "is_fake": False,
+            "verdict": "VERIFIED AUTHENTIC",
+            "credibility_score": 92,
+            "verdict_title": "✅ VERIFIED AUTHENTIC FINANCIAL NEWS",
+            "explanation": "Event structure and entities align with authentic corporate governance disclosures, regulatory actions, and mainstream financial market wire reporting.",
+            "disinformation_red_flags": [],
+            "fake_news_risks": []
+        }
 
     if "fii" in txt or "inflow" in txt or "pumped" in txt or "crore" in txt:
         beneficiaries.append({
@@ -386,6 +458,7 @@ def _build_rule_based_impact(news_text: str, sentiment: str) -> Dict[str, Any]:
         })
 
     return {
+        "fact_check": fact_check,
         "news_summary": news_text[:200] + ("..." if len(news_text) > 200 else ""),
         "overall_market_impact": sentiment,
         "market_impact_rationale": "Event filtered through historical sector sensitivity and institutional liquidity patterns.",

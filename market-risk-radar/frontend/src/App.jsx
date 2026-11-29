@@ -19,6 +19,7 @@ import PortfolioDefense from './components/PortfolioDefense';
 import StockAdvisorChat from './components/StockAdvisorChat';
 import MobileBottomNav from './components/MobileBottomNav';
 import AuthModal from './components/AuthModal';
+import LoginPage from './components/LoginPage';
 import { API_BASE } from './apiConfig';
 
 export default function App() {
@@ -33,13 +34,14 @@ export default function App() {
   const [isPortfolioLoading, setIsPortfolioLoading] = useState(false);
   const [latestImpactAnalysis, setLatestImpactAnalysis] = useState(null);
 
-  // Authentication & Biometric State
+  // Authentication & Biometric State - First page is Login Page unless valid session is stored
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const saved = localStorage.getItem('marketpulse_user');
-      return saved ? JSON.parse(saved) : { user_id: 'amol_patil', full_name: 'Amol Patil' };
+      const token = localStorage.getItem('marketpulse_token');
+      return (saved && token) ? JSON.parse(saved) : null;
     } catch (e) {
-      return { user_id: 'amol_patil', full_name: 'Amol Patil' };
+      return null;
     }
   });
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -122,9 +124,18 @@ export default function App() {
       const json = await safeFetchJson(`${API_BASE}/api/portfolio?user_id=${encodeURIComponent(uid)}`);
       if (json && json.status === 'success') {
         setPortfolioData(json.data);
+        try {
+          localStorage.setItem(`marketpulse_portfolio_${uid}`, JSON.stringify(json.data));
+        } catch (e) {}
       }
     } catch (err) {
       console.warn('Failed to load portfolio:', err);
+      try {
+        const cached = localStorage.getItem(`marketpulse_portfolio_${uid}`);
+        if (cached) {
+          setPortfolioData(JSON.parse(cached));
+        }
+      } catch (e) {}
     } finally {
       setIsPortfolioLoading(false);
     }
@@ -320,6 +331,13 @@ export default function App() {
     setActiveTab('terminal');
     handleAnalyze(headline, 'Sector Ripple Scenario');
   };
+
+  // First page is the dedicated 3-Factor Biometric Login Page
+  if (!currentUser) {
+    return (
+      <LoginPage onAuthSuccess={handleAuthSuccess} />
+    );
+  }
 
   return (
     <div className="app-root">

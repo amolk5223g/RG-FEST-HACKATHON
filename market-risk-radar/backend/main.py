@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 import random
 from typing import Dict, List, Any, Optional
 
-from fastapi import FastAPI, HTTPException, Query, UploadFile, File
+from fastapi import FastAPI, HTTPException, Query, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -122,6 +122,7 @@ class PortfolioAnalyzeRequest(BaseModel):
 class UpdateHoldingsRequest(BaseModel):
     holdings: List[Dict[str, Any]] = Field(..., description="List of edited holding dicts")
     user_id: Optional[str] = Field("default_user", description="User identifier")
+    filename: Optional[str] = Field("portfolio.csv", description="CSV filename for upload history audit")
 
 
 def init_news_history():
@@ -428,7 +429,11 @@ async def remove_watchlist(ticker: str):
 # --------------------------------------------------------------------------
 
 @app.post("/api/portfolio/upload-csv")
-async def upload_portfolio_csv(file: UploadFile = File(...), user_id: Optional[str] = "default_user"):
+async def upload_portfolio_csv(
+    file: UploadFile = File(...),
+    user_id: Optional[str] = Query(None),
+    form_user_id: Optional[str] = Form(None)
+):
     """
     Accepts holdings CSV multipart file upload, saves to Supabase,
     records upload history, indexes pgvector RAG chunks, and calculates Risk Exposure Score.
@@ -438,16 +443,16 @@ async def upload_portfolio_csv(file: UploadFile = File(...), user_id: Optional[s
 
     content = await file.read()
     csv_text = content.decode("utf-8", errors="ignore")
-    uid = user_id or "default_user"
+    uid = user_id or form_user_id or "default_user"
 
     try:
         holdings = parse_portfolio_csv(csv_text)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Failed to parse CSV: {str(e)}")
 
-    # Save to Supabase
+    # Save to Supabase database (holdings + raw CSV history)
     save_holdings(uid, holdings)
-    save_csv_upload_history(uid, file.filename or "uploaded_portfolio.csv", len(holdings))
+    save_csv_upload_history(uid, file.filename or "uploaded_portfolio.csv", len(holdings), len(holdings), csv_text)
 
     # Calculate real-time risk exposure against current news history
     eval_res = calculate_portfolio_risk(holdings, NEWS_HISTORY, uid)
@@ -546,6 +551,14 @@ def update_portfolio_holdings_endpoint(payload: UpdateHoldingsRequest):
         raise HTTPException(status_code=400, detail="No valid holdings provided.")
 
     save_holdings(uid, cleaned_holdings)
+    
+    # Generate CSV audit text and store in portfolio_csv_history
+    csv_lines = ["ticker,quantity,buy_price,company_name,sector"]
+    for h in cleaned_holdings:
+        csv_lines.append(f"{h['ticker']},{h['quantity']},{h['buy_price']},{h.get('company_name','')},{h.get('sector','')}")
+    raw_csv = "\n".join(csv_lines)
+    save_csv_upload_history(uid, payload.filename or "edited_portfolio.csv", len(cleaned_holdings), len(cleaned_holdings), raw_csv)
+
     eval_res = calculate_portfolio_risk(cleaned_holdings, NEWS_HISTORY, uid)
     save_portfolio_snapshot(eval_res)
 
@@ -592,7 +605,7 @@ def get_portfolio_endpoint(user_id: str = "default_user"):
     If no holdings exist, automatically falls back to sample portfolio for first-time presentation.
     """
     holdings = get_holdings(user_id)
-    if not holdings:
+    if not holdings and user_id == "default_user":
         # Pre-seed with sample portfolio so dashboard is immediately insightful
         holdings = get_sample_portfolio()
         save_holdings(user_id, holdings)

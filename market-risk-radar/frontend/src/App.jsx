@@ -18,6 +18,7 @@ import ModelEvaluationView from './components/ModelEvaluationView';
 import PortfolioDefense from './components/PortfolioDefense';
 import StockAdvisorChat from './components/StockAdvisorChat';
 import MobileBottomNav from './components/MobileBottomNav';
+import AuthModal from './components/AuthModal';
 import { API_BASE } from './apiConfig';
 
 export default function App() {
@@ -31,6 +32,35 @@ export default function App() {
   const [portfolioData, setPortfolioData] = useState(null);
   const [isPortfolioLoading, setIsPortfolioLoading] = useState(false);
   const [latestImpactAnalysis, setLatestImpactAnalysis] = useState(null);
+
+  // Authentication & Biometric State
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('marketpulse_user');
+      return saved ? JSON.parse(saved) : { user_id: 'amol_patil', full_name: 'Amol Patil' };
+    } catch (e) {
+      return { user_id: 'amol_patil', full_name: 'Amol Patil' };
+    }
+  });
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState('login');
+
+  const handleOpenAuth = (mode = 'login') => {
+    setAuthModalMode(mode);
+    setIsAuthModalOpen(true);
+  };
+
+  const handleAuthSuccess = (user, token) => {
+    setCurrentUser(user);
+    fetchPortfolio(user.user_id);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('marketpulse_token');
+    localStorage.removeItem('marketpulse_user');
+    setCurrentUser(null);
+    fetchPortfolio('default_user');
+  };
 
   // Safe JSON fetch helper to avoid unhandled HTML syntax errors on Vercel
   const safeFetchJson = async (url, options = {}) => {
@@ -85,10 +115,11 @@ export default function App() {
   };
 
   // Portfolio Supabase Handlers
-  const fetchPortfolio = async () => {
+  const fetchPortfolio = async (userId = null) => {
     setIsPortfolioLoading(true);
+    const uid = userId || currentUser?.user_id || 'default_user';
     try {
-      const json = await safeFetchJson(`${API_BASE}/api/portfolio`);
+      const json = await safeFetchJson(`${API_BASE}/api/portfolio?user_id=${encodeURIComponent(uid)}`);
       if (json && json.status === 'success') {
         setPortfolioData(json.data);
       }
@@ -101,8 +132,9 @@ export default function App() {
 
   const handleLoadSamplePortfolio = async () => {
     setIsPortfolioLoading(true);
+    const uid = currentUser?.user_id || 'default_user';
     try {
-      const json = await safeFetchJson(`${API_BASE}/api/portfolio/load-sample`, { method: 'POST' });
+      const json = await safeFetchJson(`${API_BASE}/api/portfolio/load-sample?user_id=${encodeURIComponent(uid)}`, { method: 'POST' });
       if (json && json.status === 'success') {
         setPortfolioData(json.data);
       }
@@ -115,12 +147,13 @@ export default function App() {
 
   const handleUploadCSV = async (csvText, file = null) => {
     setIsPortfolioLoading(true);
+    const uid = currentUser?.user_id || 'default_user';
     try {
       let res;
       if (file) {
         const formData = new FormData();
         formData.append('file', file);
-        res = await fetch(`${API_BASE}/api/portfolio/upload-csv`, {
+        res = await fetch(`${API_BASE}/api/portfolio/upload-csv?user_id=${encodeURIComponent(uid)}`, {
           method: 'POST',
           body: formData
         });
@@ -128,7 +161,7 @@ export default function App() {
         res = await fetch(`${API_BASE}/api/portfolio/upload-text`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ csv_content: csvText, user_id: 'default_user' })
+          body: JSON.stringify({ csv_content: csvText, user_id: uid })
         });
       }
       const json = await res.json();
@@ -295,6 +328,9 @@ export default function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         unreadAlertCount={unreadAlertCount}
+        currentUser={currentUser}
+        onOpenAuth={handleOpenAuth}
+        onLogout={handleLogout}
         onBellClick={() => {
           if (activeAlert) {
             setActiveTab('terminal');
@@ -365,6 +401,7 @@ export default function App() {
             onUploadCSV={handleUploadCSV}
             onClearPortfolio={handleClearPortfolio}
             isLoading={isPortfolioLoading}
+            currentUser={currentUser}
           />
         )}
 
@@ -386,6 +423,14 @@ export default function App() {
 
       {/* Floating Mobile Bottom Navigation (Stitch Design) */}
       <MobileBottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
+
+      {/* Mandatory 3-Factor Biometric Auth Modal (User ID + Password + Face Recognition) */}
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        onAuthSuccess={handleAuthSuccess}
+        initialMode={authModalMode}
+      />
     </div>
   );
 }

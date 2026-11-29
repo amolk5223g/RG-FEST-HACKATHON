@@ -34,9 +34,13 @@ import {
   Car,
   Table,
   LayoutGrid,
-  Printer
+  Printer,
+  Bot
 } from 'lucide-react';
 import ExecutiveRiskReportModal from './ExecutiveRiskReportModal';
+import CsvPreviewEditorModal from './CsvPreviewEditorModal';
+import PortfolioRagChat from './PortfolioRagChat';
+import FivePartAnalysisView from './FivePartAnalysisView';
 import { API_BASE } from '../apiConfig';
 import {
   PieChart,
@@ -98,7 +102,8 @@ export default function PortfolioDefense({
   onLoadSample,
   onUploadCSV,
   onClearPortfolio,
-  isLoading
+  isLoading,
+  currentUser
 }) {
   const fileInputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -107,6 +112,19 @@ export default function PortfolioDefense({
   const [viewMode, setViewMode] = useState('cards'); // 'cards' (Stitch mobile/tablet) or 'table' (desktop audit)
   const [showStressTester, setShowStressTester] = useState(true);
   const [showReportModal, setShowReportModal] = useState(false);
+
+  // CSV Preview & Inline Editor state
+  const [showCsvPreview, setShowCsvPreview] = useState(false);
+  const [previewHoldings, setPreviewHoldings] = useState([]);
+  const [previewFilename, setPreviewFilename] = useState('');
+
+  // 5-Part AI Analysis state
+  const [showAiAnalysis, setShowAiAnalysis] = useState(false);
+  const [aiReport, setAiReport] = useState(null);
+  const [isAiReportLoading, setIsAiReportLoading] = useState(false);
+
+  // Conversational RAG Chat state
+  const [showRagChat, setShowRagChat] = useState(false);
 
   // Macro "What-If" Stress Tester state
   const [activeScenarioId, setActiveScenarioId] = useState(null);
@@ -214,24 +232,79 @@ export default function PortfolioDefense({
     }
   };
 
+  const fetchAiReport = async () => {
+    setIsAiReportLoading(true);
+    setShowAiAnalysis(true);
+    try {
+      const resp = await fetch(`${API_BASE}/api/portfolio/analyze-rag`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: currentUser?.user_id || 'default_user' })
+      });
+      const json = await resp.json();
+      if (json.status === 'success') {
+        setAiReport(json.report);
+      }
+    } catch (err) {
+      console.error('Failed to generate AI portfolio analysis:', err);
+    } finally {
+      setIsAiReportLoading(false);
+    }
+  };
+
   const processFile = (file) => {
     if (!file.name.endsWith('.csv')) {
       alert('Please upload a valid .csv file');
       return;
     }
     const reader = new FileReader();
-    reader.onload = async (event) => {
+    reader.onload = (event) => {
       const csvText = event.target.result;
-      setUploadStatus('Parsing and storing in Supabase...');
-      try {
-        await onUploadCSV(csvText, file);
-        setUploadStatus('Portfolio updated successfully!');
-        handleResetStressTest();
-        setTimeout(() => setUploadStatus(null), 3500);
-      } catch (err) {
-        alert('CSV upload failed: ' + err.message);
-        setUploadStatus(null);
+      const lines = csvText.split(/\r?\n/).filter(line => line.trim().length > 0);
+      if (lines.length < 2) {
+        alert('CSV file must have a header and at least one stock holding row.');
+        return;
       }
+      const header = lines[0].toLowerCase().split(',').map(h => h.trim());
+      let tickerIdx = -1, qtyIdx = -1, priceIdx = -1, nameIdx = -1;
+      header.forEach((col, i) => {
+        if (['ticker', 'symbol', 'stock', 'code'].includes(col)) tickerIdx = i;
+        else if (['quantity', 'qty', 'shares', 'units'].includes(col)) qtyIdx = i;
+        else if (['buy_price', 'price', 'buyprice', 'cost', 'avg_price'].includes(col)) priceIdx = i;
+        else if (['name', 'company', 'company_name'].includes(col)) nameIdx = i;
+      });
+
+      if (tickerIdx === -1 || qtyIdx === -1 || priceIdx === -1) {
+        tickerIdx = 0; qtyIdx = 1; priceIdx = 2;
+      }
+
+      const parsedHoldings = [];
+      for (let r = 1; r < lines.length; r++) {
+        const parts = lines[r].split(',').map(p => p.trim());
+        if (parts.length > Math.max(tickerIdx, qtyIdx, priceIdx)) {
+          let t = parts[tickerIdx].toUpperCase();
+          if (!t.endsWith('.NS') && !t.endsWith('.BO') && !t.startsWith('^')) t = `${t}.NS`;
+          const q = parseFloat(parts[qtyIdx].replace(/[^\d.]/g, '')) || 10;
+          const p = parseFloat(parts[priceIdx].replace(/[^\d.]/g, '')) || 100;
+          const name = (nameIdx >= 0 && parts[nameIdx]) ? parts[nameIdx] : t;
+          parsedHoldings.push({
+            ticker: t,
+            company_name: name,
+            quantity: q,
+            buy_price: p,
+            current_price: p
+          });
+        }
+      }
+
+      if (parsedHoldings.length === 0) {
+        alert('Could not find valid holding rows in CSV.');
+        return;
+      }
+
+      setPreviewHoldings(parsedHoldings);
+      setPreviewFilename(file.name);
+      setShowCsvPreview(true);
     };
     reader.readAsText(file);
   };
@@ -419,6 +492,32 @@ INFY.NS,50,1720.00
         >
           <Upload size={15} />
           Upload CSV
+        </button>
+
+        <button
+          className={`action-pill-btn ${showAiAnalysis ? 'active-tone' : ''}`}
+          onClick={() => {
+            if (!aiReport && !isAiReportLoading) {
+              fetchAiReport();
+            } else {
+              setShowAiAnalysis(!showAiAnalysis);
+            }
+          }}
+          title="5-Part AI Portfolio Risk Analysis"
+          style={showAiAnalysis ? { background: '#E6DEFF', color: '#5E3BDB', borderColor: '#5E3BDB' } : {}}
+        >
+          <Sparkles size={15} color="#5E3BDB" />
+          5-Part AI Analysis
+        </button>
+
+        <button
+          className={`action-pill-btn ${showRagChat ? 'active-tone' : ''}`}
+          onClick={() => setShowRagChat(!showRagChat)}
+          title="Chat With Your Portfolio (Conversational RAG)"
+          style={showRagChat ? { background: '#DCFCE7', color: '#15803D', borderColor: '#16A34A' } : {}}
+        >
+          <Bot size={15} color="#15803D" />
+          Chat With Portfolio
         </button>
 
         <button
@@ -1028,6 +1127,39 @@ INFY.NS,50,1720.00
           </p>
         </div>
       )}
+
+      {/* 5-Part AI Portfolio Defence Analysis View */}
+      {showAiAnalysis && (
+        <FivePartAnalysisView
+          report={aiReport}
+          isLoading={isAiReportLoading}
+          onRegenerate={fetchAiReport}
+          userId={currentUser?.user_id || 'default_user'}
+        />
+      )}
+
+      {/* Chat With Your Portfolio (Conversational RAG) */}
+      {showRagChat && (
+        <PortfolioRagChat
+          userId={currentUser?.user_id || 'default_user'}
+          holdingsCount={baselineData.holdings?.length || 0}
+        />
+      )}
+
+      {/* CSV Preview & Inline Editor Modal */}
+      <CsvPreviewEditorModal
+        isOpen={showCsvPreview}
+        onClose={() => setShowCsvPreview(false)}
+        initialHoldings={previewHoldings}
+        filename={previewFilename}
+        userId={currentUser?.user_id || 'default_user'}
+        onSaveSuccess={(newData) => {
+          onRefresh();
+          setUploadStatus('Holdings updated & indexed in Supabase!');
+          setTimeout(() => setUploadStatus(null), 3500);
+          fetchAiReport();
+        }}
+      />
 
       {/* Institutional CRO Risk Report Modal (Print / PDF) */}
       <ExecutiveRiskReportModal

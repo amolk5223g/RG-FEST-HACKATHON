@@ -22,7 +22,18 @@ if CURRENT_DIR not in sys.path:
     sys.path.insert(0, CURRENT_DIR)
 
 from nlp_engine import analyze_headline, KNOWLEDGE_GRAPH, clean_text
-from database import init_db, save_holdings, get_holdings, clear_holdings, save_portfolio_snapshot, get_portfolio_snapshots
+from database import (
+    init_db, save_holdings, get_holdings, clear_holdings,
+    save_portfolio_snapshot, get_portfolio_snapshots,
+    save_csv_upload_history, get_csv_upload_history,
+    save_portfolio_analysis_report, get_latest_portfolio_analysis_report
+)
+from auth_routes import router as auth_router
+from portfolio_rag_engine import (
+    index_user_portfolio_for_rag,
+    generate_5part_portfolio_analysis,
+    answer_portfolio_rag_chat
+)
 from portfolio_engine import (
     get_sample_portfolio,
     parse_portfolio_csv,
@@ -55,6 +66,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Include Authentication Routes (Supabase + Biometric Face Verification)
+app.include_router(auth_router)
 
 # In-memory application state
 NEWS_HISTORY: List[Dict[str, Any]] = []
@@ -96,6 +110,18 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(..., description="User financial question")
     history: Optional[List[ChatMessage]] = Field(default=[], description="Previous conversation messages")
+
+class PortfolioChatRequest(BaseModel):
+    question: str = Field(..., description="User query about their portfolio")
+    user_id: Optional[str] = Field("default_user", description="User identifier")
+    history: Optional[List[ChatMessage]] = Field(default=[], description="Previous chat history")
+
+class PortfolioAnalyzeRequest(BaseModel):
+    user_id: Optional[str] = Field("default_user", description="User identifier")
+
+class UpdateHoldingsRequest(BaseModel):
+    holdings: List[Dict[str, Any]] = Field(..., description="List of edited holding dicts")
+    user_id: Optional[str] = Field("default_user", description="User identifier")
 
 
 def init_news_history():
@@ -405,21 +431,21 @@ async def remove_watchlist(ticker: str):
 
 
 # --------------------------------------------------------------------------
-# Portfolio CSV Upload, Personal Risk Exposure & Supabase Database Routes
+# Portfolio CSV Upload, Personal Risk Exposure, RAG & Supabase Database Routes
 # --------------------------------------------------------------------------
 
 @app.post("/api/portfolio/upload-csv")
-async def upload_portfolio_csv(file: UploadFile = File(...)):
+async def upload_portfolio_csv(file: UploadFile = File(...), user_id: Optional[str] = "default_user"):
     """
     Accepts holdings CSV multipart file upload, saves to Supabase,
-    calculates Risk Exposure Score (0-100%), and records an audit snapshot.
+    records upload history, indexes pgvector RAG chunks, and calculates Risk Exposure Score.
     """
     if not file:
         raise HTTPException(status_code=400, detail="No CSV file uploaded.")
 
     content = await file.read()
     csv_text = content.decode("utf-8", errors="ignore")
-    user_id = "default_user"
+    uid = user_id or "default_user"
 
     try:
         holdings = parse_portfolio_csv(csv_text)
@@ -427,13 +453,20 @@ async def upload_portfolio_csv(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail=f"Failed to parse CSV: {str(e)}")
 
     # Save to Supabase
-    save_holdings(user_id, holdings)
+    save_holdings(uid, holdings)
+    save_csv_upload_history(uid, file.filename or "uploaded_portfolio.csv", len(holdings))
 
     # Calculate real-time risk exposure against current news history
-    eval_res = calculate_portfolio_risk(holdings, NEWS_HISTORY, user_id)
+    eval_res = calculate_portfolio_risk(holdings, NEWS_HISTORY, uid)
 
     # Save snapshot to Supabase
     save_portfolio_snapshot(eval_res)
+
+    # Index in RAG pgvector
+    try:
+        index_user_portfolio_for_rag(uid, holdings, NEWS_HISTORY)
+    except Exception as re:
+        logger.warning(f"RAG indexing warning: {re}")
 
     return {
         "status": "success",
@@ -446,7 +479,7 @@ async def upload_portfolio_csv(file: UploadFile = File(...)):
 def upload_portfolio_text(payload: TextCSVUpload):
     """
     Accepts raw CSV text content in JSON, saves to Supabase,
-    calculates Risk Exposure Score (0-100%), and records an audit snapshot.
+    calculates Risk Exposure Score (0-100%), and indexes RAG documents.
     """
     if not payload or not payload.csv_content:
         raise HTTPException(status_code=400, detail="csv_content cannot be empty.")
@@ -456,20 +489,81 @@ def upload_portfolio_text(payload: TextCSVUpload):
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Failed to parse CSV: {str(e)}")
 
-    user_id = payload.user_id or "default_user"
+    uid = payload.user_id or "default_user"
 
     # Save to Supabase
-    save_holdings(user_id, holdings)
+    save_holdings(uid, holdings)
+    save_csv_upload_history(uid, "direct_text_entry.csv", len(holdings))
 
     # Calculate real-time risk exposure against current news history
-    eval_res = calculate_portfolio_risk(holdings, NEWS_HISTORY, user_id)
+    eval_res = calculate_portfolio_risk(holdings, NEWS_HISTORY, uid)
 
     # Save snapshot to Supabase
     save_portfolio_snapshot(eval_res)
 
+    try:
+        index_user_portfolio_for_rag(uid, holdings, NEWS_HISTORY)
+    except Exception as re:
+        logger.warning(f"RAG indexing warning: {re}")
+
     return {
         "status": "success",
         "message": f"Successfully parsed and saved {len(holdings)} holdings to Supabase.",
+        "data": eval_res
+    }
+
+
+@app.post("/api/portfolio/update-holdings")
+def update_portfolio_holdings_endpoint(payload: UpdateHoldingsRequest):
+    """
+    Saves edited holdings directly from frontend preview table,
+    persists in Supabase, re-indexes RAG embeddings, and re-computes risk scores.
+    """
+    uid = payload.user_id or "default_user"
+    holdings = payload.holdings
+    if not holdings:
+        raise HTTPException(status_code=400, detail="Holdings list cannot be empty.")
+
+    # Validate holding rows
+    cleaned_holdings = []
+    for h in holdings:
+        t = str(h.get("ticker", "")).upper().strip()
+        if not t:
+            continue
+        if not t.endswith(".NS") and not t.endswith(".BO") and not t.startswith("^"):
+            t = f"{t}.NS"
+        try:
+            qty = float(h.get("quantity", 0))
+            bp = float(h.get("buy_price", 0))
+            if qty <= 0 or bp <= 0:
+                continue
+        except Exception:
+            continue
+
+        cleaned_holdings.append({
+            "ticker": t,
+            "company_name": h.get("company_name", t),
+            "sector": h.get("sector", "General"),
+            "quantity": qty,
+            "buy_price": bp,
+            "current_price": float(h.get("current_price", bp))
+        })
+
+    if not cleaned_holdings:
+        raise HTTPException(status_code=400, detail="No valid holdings provided.")
+
+    save_holdings(uid, cleaned_holdings)
+    eval_res = calculate_portfolio_risk(cleaned_holdings, NEWS_HISTORY, uid)
+    save_portfolio_snapshot(eval_res)
+
+    try:
+        index_user_portfolio_for_rag(uid, cleaned_holdings, NEWS_HISTORY)
+    except Exception as re:
+        logger.warning(f"RAG indexing warning: {re}")
+
+    return {
+        "status": "success",
+        "message": f"Updated {len(cleaned_holdings)} holdings in Supabase.",
         "data": eval_res
     }
 
@@ -482,8 +576,14 @@ def load_sample_portfolio_endpoint(user_id: str = "default_user"):
     """
     holdings = get_sample_portfolio()
     save_holdings(user_id, holdings)
+    save_csv_upload_history(user_id, "institutional_sample.csv", len(holdings))
     eval_res = calculate_portfolio_risk(holdings, NEWS_HISTORY, user_id)
     save_portfolio_snapshot(eval_res)
+
+    try:
+        index_user_portfolio_for_rag(user_id, holdings, NEWS_HISTORY)
+    except Exception as re:
+        logger.warning(f"RAG indexing warning: {re}")
 
     return {
         "status": "success",
@@ -503,6 +603,10 @@ def get_portfolio_endpoint(user_id: str = "default_user"):
         # Pre-seed with sample portfolio so dashboard is immediately insightful
         holdings = get_sample_portfolio()
         save_holdings(user_id, holdings)
+        try:
+            index_user_portfolio_for_rag(user_id, holdings, NEWS_HISTORY)
+        except Exception:
+            pass
 
     eval_res = calculate_portfolio_risk(holdings, NEWS_HISTORY, user_id)
     return {
@@ -529,6 +633,68 @@ def get_portfolio_snapshots_endpoint(user_id: str = "default_user"):
         "status": "success",
         "snapshots": snapshots
     }
+
+
+@app.get("/api/portfolio/csv-history")
+def get_csv_history_endpoint(user_id: str = "default_user"):
+    """Fetches CSV upload history from Supabase."""
+    history = get_csv_upload_history(user_id)
+    return {
+        "status": "success",
+        "history": history
+    }
+
+
+@app.post("/api/portfolio/analyze-rag")
+def analyze_portfolio_rag_endpoint(payload: PortfolioAnalyzeRequest):
+    """
+    Generates the comprehensive 5-Part AI Portfolio Analysis:
+    1. Portfolio Overview
+    2. Stock-Wise Analysis
+    3. Portfolio Risk Analysis
+    4. AI Portfolio Suggestions
+    5. Portfolio Defence Report
+    Enriched with Yahoo Finance quotes, FinBERT sentiment, and Groq LLM.
+    """
+    uid = payload.user_id or "default_user"
+    holdings = get_holdings(uid)
+    if not holdings:
+        holdings = get_sample_portfolio()
+        save_holdings(uid, holdings)
+
+    risk_data = calculate_portfolio_risk(holdings, NEWS_HISTORY, uid)
+    analysis = generate_5part_portfolio_analysis(uid, holdings, risk_data, NEWS_HISTORY)
+    return {
+        "status": "success",
+        "report": analysis
+    }
+
+
+@app.get("/api/portfolio/report")
+def get_latest_report_endpoint(user_id: str = "default_user"):
+    """Fetches the latest stored 5-Part Portfolio Analysis Report from Supabase."""
+    report = get_latest_portfolio_analysis_report(user_id)
+    if not report:
+        # Generate on demand
+        holdings = get_holdings(user_id) or get_sample_portfolio()
+        risk_data = calculate_portfolio_risk(holdings, NEWS_HISTORY, user_id)
+        report = generate_5part_portfolio_analysis(user_id, holdings, risk_data, NEWS_HISTORY)
+
+    return {
+        "status": "success",
+        "report": report
+    }
+
+
+@app.post("/api/portfolio/chat")
+def portfolio_rag_chat_endpoint(payload: PortfolioChatRequest):
+    """
+    Conversational RAG endpoint for 'Chat With Your Portfolio'.
+    Grounded strictly in the user's uploaded holdings and live market data.
+    """
+    uid = payload.user_id or "default_user"
+    res = answer_portfolio_rag_chat(uid, payload.question)
+    return res
 
 
 @app.get("/api/portfolio/stress-scenarios")

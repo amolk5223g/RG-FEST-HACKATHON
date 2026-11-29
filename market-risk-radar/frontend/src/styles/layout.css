@@ -237,6 +237,192 @@ html, body {
   animation: pulse-badge 1.8s infinite;
 }
 
+/* ==========================================================================
+   Live Indian Market Indices Ticker Banner (Yahoo Finance yfinance)
+   ========================================================================== */
+.market-ticker-banner {
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 6px var(--space-xl);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+  width: 100%;
+}
+
+.market-ticker-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.market-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #F1F3FF;
+  border: 1px solid #DCE2F7;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.market-label-text {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.market-delay-tag {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #64748B;
+  background: #FFFFFF;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid #E2E8F0;
+  white-space: nowrap;
+}
+
+.market-chips-track {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  flex: 1;
+  padding: 2px 0;
+}
+
+.market-chips-track::-webkit-scrollbar {
+  display: none;
+}
+
+.index-chip-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 12px;
+  background: #F9FAFB;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  min-width: 165px;
+  flex-shrink: 0;
+  transition: all var(--transition-fast);
+}
+
+.index-chip-card:hover {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+  box-shadow: 0 2px 8px rgba(94, 59, 219, 0.06);
+}
+
+.index-chip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.index-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.2px;
+}
+
+.index-exchange {
+  font-size: 9px;
+  font-weight: 700;
+  color: #64748B;
+  background: #E2E8F0;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.index-chip-price-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.index-price {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+.index-delta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.index-delta-badge.positive {
+  color: #15803D;
+}
+
+.index-delta-badge.negative {
+  color: #DC2626;
+}
+
+.index-range-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9.5px;
+  color: #94A3B8;
+  font-family: var(--font-sans);
+}
+
+.market-refresh-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748B;
+  padding: 3px 8px;
+  background: #F1F5F9;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+}
+
+.market-manual-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #F1F3FF;
+  border: 1px solid var(--border-subtle);
+  color: #5E3BDB;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.market-manual-refresh-btn:hover:not(:disabled) {
+  background: #E9EDFF;
+  border-color: #5E3BDB;
+  transform: rotate(45deg);
+}
+
 /* Live Alert Banner (Pastel Crimson) */
 .live-alert-banner {
   background: #FEE2E2;
@@ -457,5 +643,22 @@ html, body {
   .live-alert-banner {
     padding: 8px 14px;
     font-size: 12px;
+  }
+
+  .market-ticker-banner {
+    padding: 6px 12px;
+  }
+
+  .market-ticker-inner {
+    gap: 8px;
+  }
+
+  .market-status-pill .market-delay-tag {
+    display: none;
+  }
+
+  .index-chip-card {
+    min-width: 135px;
+    padding: 4px 8px;
   }
 }

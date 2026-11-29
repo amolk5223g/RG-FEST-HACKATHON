@@ -5,6 +5,7 @@ import './styles/cards.css';
 import './styles/charts.css';
 
 import Navbar from './components/Navbar';
+import MarketIndicesBar from './components/MarketIndicesBar';
 import AlertBanner from './components/AlertBanner';
 import KPIRow from './components/KPIRow';
 import NewsAnalyzer from './components/NewsAnalyzer';
@@ -275,6 +276,9 @@ export default function App() {
           }
         }}
       />
+
+      {/* Live Indian Market Indices Bar (Yahoo Finance 15-min Delay) */}
+      <MarketIndicesBar />
 
       {/* Dismissible High-Risk Alert Banner */}
       <AlertBanner

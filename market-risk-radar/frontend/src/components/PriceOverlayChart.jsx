@@ -19,23 +19,36 @@ import {
   ShieldCheck,
   Users,
   Search,
-  SlidersHorizontal
+  SlidersHorizontal,
+  RefreshCw,
+  Clock,
+  Activity,
+  Layers
 } from 'lucide-react';
 import { API_BASE } from '../apiConfig';
 
 const POPULAR_TICKERS = [
-  'INDIGO.NS',
-  'TCS.NS',
-  'RELIANCE.NS',
-  'HDFCBANK.NS',
-  'TATAMOTORS.NS',
-  'INFY.NS',
-  'ONGC.NS',
-  'MARUTI.NS',
-  'SBIN.NS'
+  { ticker: 'INDIGO.NS', label: 'INDIGO.NS (InterGlobe Aviation)' },
+  { ticker: 'TCS.NS', label: 'TCS.NS (Tata Consultancy)' },
+  { ticker: 'RELIANCE.NS', label: 'RELIANCE.NS (Reliance Industries)' },
+  { ticker: 'HDFCBANK.NS', label: 'HDFCBANK.NS (HDFC Bank)' },
+  { ticker: 'TATAMOTORS.NS', label: 'TATAMOTORS.NS (Tata Motors)' },
+  { ticker: 'INFY.NS', label: 'INFY.NS (Infosys Ltd)' },
+  { ticker: 'ONGC.NS', label: 'ONGC.NS (Oil & Natural Gas)' },
+  { ticker: 'MARUTI.NS', label: 'MARUTI.NS (Maruti Suzuki)' },
+  { ticker: 'SBIN.NS', label: 'SBIN.NS (State Bank of India)' },
+  { ticker: '^NSEI', label: 'NIFTY 50 (^NSEI Benchmark)' },
+  { ticker: '^BSESN', label: 'SENSEX (^BSESN Benchmark)' }
 ];
 
-const TIMEFRAMES = ['1D', '1W', '1M', '3M', '1Y', 'ALL'];
+const TIMEFRAMES = [
+  { id: '1D', label: '1D', desc: 'Intraday 5m' },
+  { id: '1W', label: '1W', desc: 'Intraday 15m' },
+  { id: '1M', label: '1M', desc: 'Daily 1mo' },
+  { id: '3M', label: '3M', desc: 'Daily 3mo' },
+  { id: '1Y', label: '1Y', desc: 'Daily 1yr' },
+  { id: 'ALL', label: 'ALL', desc: 'Weekly 2yr' }
+];
 
 const RIPPLE_BENTO_STOCKS = [
   {
@@ -67,7 +80,7 @@ const RIPPLE_BENTO_STOCKS = [
     isHedged: true
   },
   {
-    ticker: 'TATAMOTORS',
+    ticker: 'TATAMOTORS.NS',
     tag: 'Supply Ripple',
     change: '+3.2%',
     isPositive: true,
@@ -81,41 +94,67 @@ export default function PriceOverlayChart({ initialTicker = 'INDIGO.NS' }) {
   const [selectedTicker, setSelectedTicker] = useState(initialTicker);
   const [activeTimeframe, setActiveTimeframe] = useState('1M');
   const [priceData, setPriceData] = useState([]);
+  const [stockQuote, setStockQuote] = useState(null);
+  const [isIntraday, setIsIntraday] = useState(false);
   const [dataSource, setDataSource] = useState('');
+  const [dataMode, setDataMode] = useState('Delayed 15-min');
   const [xgbForecast, setXgbForecast] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [countdown, setCountdown] = useState(45);
 
+  const fetchStockData = async (showLoadingState = true) => {
+    if (showLoadingState) setLoading(true);
+    setIsRefreshing(true);
+
+    try {
+      const res = await fetch(`${API_BASE}/api/price/${selectedTicker}?timeframe=${activeTimeframe}`);
+      const data = await res.json();
+      setPriceData(data.data || []);
+      setStockQuote(data.quote || null);
+      setIsIntraday(!!data.is_intraday);
+      setDataSource(data.source || 'Yahoo Finance');
+      setDataMode(data.data_mode || 'Delayed 15-min');
+      setXgbForecast(data.xgb_forecast || null);
+    } catch (err) {
+      console.error('Error fetching stock price data from Yahoo Finance:', err);
+    } finally {
+      if (showLoadingState) setLoading(false);
+      setIsRefreshing(false);
+      setCountdown(45);
+    }
+  };
+
+  // Fetch when ticker or timeframe changes
   useEffect(() => {
-    let isMounted = true;
-    setLoading(true);
+    fetchStockData(true);
+  }, [selectedTicker, activeTimeframe]);
 
-    fetch(`${API_BASE}/api/price/${selectedTicker}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (!isMounted) return;
-        setPriceData(data.data || []);
-        setDataSource(data.source || 'Yahoo Finance');
-        setXgbForecast(data.xgb_forecast || null);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error('Error fetching price data:', err);
-        if (isMounted) setLoading(false);
+  // Auto-refresh countdown every second, poll every 45s
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          fetchStockData(false);
+          return 45;
+        }
+        return prev - 1;
       });
+    }, 1000);
 
-    return () => {
-      isMounted = false;
-    };
-  }, [selectedTicker]);
+    return () => clearInterval(timer);
+  }, [selectedTicker, activeTimeframe]);
 
   // Compute price domain
   const closes = priceData.map((d) => d.close);
   const minPrice = closes.length ? Math.floor(Math.min(...closes) * 0.98) : 0;
   const maxPrice = closes.length ? Math.ceil(Math.max(...closes) * 1.02) : 100;
-  const latestPrice = closes.length ? closes[closes.length - 1] : 4385.50;
-  const firstPrice = closes.length ? closes[0] : 4298.30;
-  const priceChange = latestPrice - firstPrice;
-  const priceChangePercent = firstPrice ? ((priceChange / firstPrice) * 100).toFixed(2) : 2.03;
+  
+  // Use latest live quote if available, otherwise fallback to last point
+  const latestPrice = stockQuote?.last_price || (closes.length ? closes[closes.length - 1] : 4385.50);
+  const prevPrice = stockQuote?.previous_close || (closes.length ? closes[0] : latestPrice);
+  const priceChange = stockQuote?.change !== undefined ? stockQuote.change : (latestPrice - prevPrice);
+  const priceChangePercent = stockQuote?.percent_change !== undefined ? stockQuote.percent_change : (prevPrice ? ((priceChange / prevPrice) * 100).toFixed(2) : 0);
 
   // Custom Dot for News Event Overlay
   const renderCustomDot = (props) => {
@@ -128,7 +167,7 @@ export default function PriceOverlayChart({ initialTicker = 'INDIGO.NS' }) {
     const color = hasNegative ? '#EF4444' : '#10B981';
 
     return (
-      <g key={`event-dot-${payload.date}`}>
+      <g key={`event-dot-${payload.date}-${payload.time || ''}`}>
         <circle cx={cx} cy={cy} r={7} fill={color} opacity={0.25} />
         <circle cx={cx} cy={cy} r={4.5} fill={color} stroke="#FFFFFF" strokeWidth={1.5} />
       </g>
@@ -146,29 +185,44 @@ export default function PriceOverlayChart({ initialTicker = 'INDIGO.NS' }) {
           background: '#FFFFFF',
           border: '1px solid #E9EDFF',
           borderRadius: '8px',
-          padding: '8px 12px',
+          padding: '10px 14px',
           boxShadow: '0 4px 16px rgba(0, 0, 0, 0.08)',
           fontSize: '11px',
-          color: '#141B2B'
+          color: '#141B2B',
+          minWidth: '160px'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#64748B', marginBottom: '4px' }}>
-            <Calendar size={11} />
-            {data.date}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#64748B', marginBottom: '6px', borderBottom: '1px solid #F1F5F9', paddingBottom: '4px' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}>
+              <Calendar size={11} />
+              {data.label || data.date}
+            </span>
+            {data.time && (
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px' }}>{data.time}</span>
+            )}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', fontWeight: 800 }}>
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', fontWeight: 800, fontSize: '12.5px' }}>
             <span>Price:</span>
-            <span style={{ color: '#5E3BDB' }}>₹{data.close?.toLocaleString()}</span>
+            <span style={{ color: '#5E3BDB' }}>₹{Number(data.close).toLocaleString()}</span>
+          </div>
+
+          {/* OHLC Mini Breakdown */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', marginTop: '6px', fontSize: '10px', color: '#64748B' }}>
+            <div>O: <strong style={{ color: '#1E293B' }}>₹{data.open}</strong></div>
+            <div>H: <strong style={{ color: '#15803D' }}>₹{data.high}</strong></div>
+            <div>L: <strong style={{ color: '#DC2626' }}>₹{data.low}</strong></div>
+            <div>Vol: <strong style={{ color: '#1E293B' }}>{data.volume ? Number(data.volume).toLocaleString() : 'N/A'}</strong></div>
           </div>
 
           {events.length > 0 && (
-            <div style={{ marginTop: '6px', paddingTop: '6px', borderTop: '1px solid #F1F5F9', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+            <div style={{ marginTop: '8px', paddingTop: '6px', borderTop: '1px dashed #E2E8F0', display: 'flex', flexDirection: 'column', gap: '3px' }}>
               <span style={{ fontSize: '10px', fontWeight: 800, color: '#0369A1', textTransform: 'uppercase' }}>
-                News Signal Overlay ({events.length}):
+                News Catalyst Overlay ({events.length}):
               </span>
               {events.map((ev, i) => (
-                <div key={i} style={{ fontSize: '10.5px', color: ev.sentiment === 'Negative' ? '#DC2626' : '#15803D' }}>
+                <div key={i} style={{ fontSize: '10.5px', color: ev.sentiment === 'Negative' ? '#DC2626' : '#15803D', lineHeight: 1.3 }}>
                   <strong>[{ev.sentiment}] {ev.is_ripple ? '(Ripple) ' : ''}</strong>
-                  {ev.headline?.slice(0, 60)}...
+                  {ev.headline?.slice(0, 65)}...
                 </div>
               ))}
             </div>
@@ -180,23 +234,24 @@ export default function PriceOverlayChart({ initialTicker = 'INDIGO.NS' }) {
   };
 
   const getSectorBadge = (ticker) => {
-    if (ticker.includes('INDIGO')) return 'Aviation';
+    if (ticker.includes('INDIGO') || ticker.includes('SPICEJET')) return 'Aviation';
     if (ticker.includes('TCS') || ticker.includes('INFY')) return 'IT Services';
     if (ticker.includes('RELIANCE') || ticker.includes('ONGC')) return 'Energy & Retail';
-    if (ticker.includes('HDFC') || ticker.includes('SBI')) return 'Banking & Finance';
+    if (ticker.includes('HDFC') || ticker.includes('SBI') || ticker.includes('ICICI')) return 'Banking & Finance';
+    if (ticker.startsWith('^')) return 'Benchmark Index';
     return 'Automotive';
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
       {/* ==================================================================== */}
-      {/* 1. Stitch Screen 1: Stock Activity Main Card */}
+      {/* 1. Stitch Screen 1: Stock Activity Main Card with OHLCV & Intraday */}
       {/* ==================================================================== */}
       <div className="stock-activity-card">
         {/* Top Ticker & Dropdown Row */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>
+            <span style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
               {selectedTicker}
             </span>
             <span style={{
@@ -209,36 +264,64 @@ export default function PriceOverlayChart({ initialTicker = 'INDIGO.NS' }) {
             }}>
               {getSectorBadge(selectedTicker)}
             </span>
+            <span style={{
+              fontSize: '10px',
+              fontWeight: 700,
+              background: '#F1F5F9',
+              color: '#64748B',
+              padding: '2px 6px',
+              borderRadius: '4px'
+            }}>
+              {dataMode}
+            </span>
           </div>
 
-          <select
-            className="ticker-select-control"
-            value={selectedTicker}
-            onChange={(e) => setSelectedTicker(e.target.value)}
-            aria-label="Select Stock Ticker"
-            style={{
-              background: '#F1F3FF',
-              border: '1px solid rgba(94, 59, 219, 0.1)',
-              borderRadius: 'var(--radius-sm)',
-              padding: '4px 10px',
-              fontSize: '12px',
-              fontWeight: 700,
-              color: '#5E3BDB',
-              cursor: 'pointer'
-            }}
-          >
-            {POPULAR_TICKERS.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {/* Auto-refresh indicator */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--text-muted)' }} title="Next automatic market price poll">
+              <Clock size={11} />
+              <span>{countdown}s</span>
+            </div>
+
+            <button
+              onClick={() => fetchStockData(false)}
+              disabled={isRefreshing}
+              style={{ background: '#F1F3FF', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+              title="Refresh price and intraday series"
+              aria-label="Refresh stock quote"
+            >
+              <RefreshCw size={12} color="#5E3BDB" className={isRefreshing ? 'animate-spin' : ''} />
+            </button>
+
+            <select
+              className="ticker-select-control"
+              value={selectedTicker}
+              onChange={(e) => setSelectedTicker(e.target.value)}
+              aria-label="Select Stock Ticker"
+              style={{
+                background: '#F1F3FF',
+                border: '1px solid rgba(94, 59, 219, 0.1)',
+                borderRadius: 'var(--radius-sm)',
+                padding: '4px 10px',
+                fontSize: '12px',
+                fontWeight: 700,
+                color: '#5E3BDB',
+                cursor: 'pointer'
+              }}
+            >
+              {POPULAR_TICKERS.map((t) => (
+                <option key={t.ticker} value={t.ticker}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {/* Big Price & Trend Row */}
         <div>
           <div style={{ fontSize: '28px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
-            ₹{latestPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            ₹{Number(latestPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
             <span style={{
@@ -253,14 +336,47 @@ export default function PriceOverlayChart({ initialTicker = 'INDIGO.NS' }) {
               {priceChange >= 0 ? `+${priceChangePercent}%` : `${priceChangePercent}%`}
               {' '}({priceChange >= 0 ? `+₹${Math.abs(priceChange).toFixed(2)}` : `-₹${Math.abs(priceChange).toFixed(2)}`})
             </span>
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Today</span>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              {isIntraday ? 'Intraday (Yahoo Finance)' : 'vs Prev Close'}
+            </span>
           </div>
         </div>
 
-        {/* Sage Green Wave Chart from Image 1 */}
+        {/* OHLCV & 52-Week Range Stat Strip */}
+        {stockQuote && (
+          <div className="stock-ohlcv-strip">
+            <div className="ohlcv-item">
+              <span className="ohlcv-lbl">Open</span>
+              <span className="ohlcv-val">₹{Number(stockQuote.open || 0).toLocaleString()}</span>
+            </div>
+            <div className="ohlcv-item">
+              <span className="ohlcv-lbl">High</span>
+              <span className="ohlcv-val color-green">₹{Number(stockQuote.day_high || 0).toLocaleString()}</span>
+            </div>
+            <div className="ohlcv-item">
+              <span className="ohlcv-lbl">Low</span>
+              <span className="ohlcv-val color-red">₹{Number(stockQuote.day_low || 0).toLocaleString()}</span>
+            </div>
+            <div className="ohlcv-item">
+              <span className="ohlcv-lbl">Volume</span>
+              <span className="ohlcv-val">{Number(stockQuote.volume || 0).toLocaleString()}</span>
+            </div>
+            <div className="ohlcv-item">
+              <span className="ohlcv-lbl">52W High</span>
+              <span className="ohlcv-val">₹{Number(stockQuote.year_high || 0).toLocaleString()}</span>
+            </div>
+            <div className="ohlcv-item">
+              <span className="ohlcv-lbl">52W Low</span>
+              <span className="ohlcv-val">₹{Number(stockQuote.year_low || 0).toLocaleString()}</span>
+            </div>
+          </div>
+        )}
+
+        {/* Sage Green Wave Chart from Stitch Image 1 */}
         {loading ? (
           <div style={{ height: 180, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
-            Loading market activity...
+            <RefreshCw size={18} className="animate-spin" style={{ marginRight: 8 }} />
+            Loading {activeTimeframe} market series from Yahoo Finance...
           </div>
         ) : (
           <div style={{ width: '100%', height: 180 }}>
@@ -274,11 +390,12 @@ export default function PriceOverlayChart({ initialTicker = 'INDIGO.NS' }) {
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
                 <XAxis
-                  dataKey="date"
+                  dataKey={isIntraday ? "label" : "date"}
                   stroke="#94A3B8"
                   fontSize={10}
-                  tickFormatter={(str) => str?.slice(5)}
+                  tickFormatter={(str) => (isIntraday ? str : str?.slice(5))}
                   tickLine={false}
+                  interval="preserveStartEnd"
                 />
                 <YAxis
                   domain={[minPrice, maxPrice]}
@@ -307,13 +424,24 @@ export default function PriceOverlayChart({ initialTicker = 'INDIGO.NS' }) {
         <div className="timeframe-group">
           {TIMEFRAMES.map((tf) => (
             <button
-              key={tf}
-              className={`timeframe-btn ${activeTimeframe === tf ? 'active' : ''}`}
-              onClick={() => setActiveTimeframe(tf)}
+              key={tf.id}
+              className={`timeframe-btn ${activeTimeframe === tf.id ? 'active' : ''}`}
+              onClick={() => setActiveTimeframe(tf.id)}
+              title={tf.desc}
             >
-              {tf}
+              {tf.label}
             </button>
           ))}
+        </div>
+
+        {/* Data Source & Risk Surveillance Disclosure Banner */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', fontSize: '10.5px', color: '#64748B', paddingTop: '4px', borderTop: '1px solid #F1F5F9' }}>
+          <span>
+            <strong>Source:</strong> {dataSource} &bull; Indian Markets (NSE/BSE) &bull; Delayed by ~15 mins
+          </span>
+          <span style={{ fontStyle: 'italic' }}>
+            Risk surveillance and monitoring only; no order placement or trading execution.
+          </span>
         </div>
       </div>
 
@@ -449,4 +577,3 @@ export default function PriceOverlayChart({ initialTicker = 'INDIGO.NS' }) {
     </div>
   );
 }
-

@@ -70,8 +70,16 @@ def get_company_meta(ticker: str) -> Dict[str, str]:
 
 
 def get_current_price(ticker: str, fallback_buy_price: float = 0.0) -> float:
-    """Returns latest closing price for a ticker."""
+    """Returns latest closing / live price for a ticker via Yahoo Finance, with caching and fallback."""
     t = ticker.upper().strip()
+    try:
+        from market_data_service import get_stock_quote
+        quote = get_stock_quote(t)
+        if quote and quote.get("last_price", 0) > 0:
+            return round(float(quote["last_price"]), 2)
+    except Exception as e:
+        logger.debug(f"Live quote fetch fallback for {t}: {e}")
+
     if t in LATEST_PRICES and LATEST_PRICES[t] > 0:
         return round(float(LATEST_PRICES[t]), 2)
     if t in FALLBACK_PRICES:

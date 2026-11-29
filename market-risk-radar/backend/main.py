@@ -30,6 +30,12 @@ from portfolio_engine import (
     MACRO_STRESS_SCENARIOS,
     simulate_macro_stress_test
 )
+from market_data_service import (
+    get_indian_indices,
+    get_stock_quote,
+    get_chart_data,
+    normalize_ticker
+)
 import yfinance as yf
 
 logger = logging.getLogger("main")
@@ -569,35 +575,69 @@ def generate_fallback_prices(ticker: str, days: int = 30) -> List[Dict[str, Any]
     return prices
 
 
-@app.get("/api/price/{ticker}")
-async def get_price_history(ticker: str):
+@app.get("/api/market/indices")
+async def get_market_indices():
     """
-    Fetches 30-day closing prices with fallback and overlays matching news events.
-    Footnote disclosure: 'Historical price movement displayed alongside news events
-    for context only; correlation does not imply causation.'
+    Fetches real-time / delayed snapshots of Indian stock market benchmark indices:
+    NIFTY 50 (^NSEI), SENSEX (^BSESN), and NIFTY BANK (^NSEBANK) via Yahoo Finance.
+    Includes latest prices, percentage changes, open, high, low, and volume.
+    Auto-refreshed with 45-second cache.
     """
-    ticker_clean = ticker.upper().strip()
-    history_points: List[Dict[str, Any]] = []
-    data_source = "Yahoo Finance (Live)"
+    indices = get_indian_indices()
+    return {
+        "status": "success",
+        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "data_mode": "Delayed 15-min (NSE/BSE via Yahoo Finance)",
+        "indices": indices,
+        "disclaimer": "Market data provided via Yahoo Finance for risk surveillance. Not for trading or order execution."
+    }
 
-    try:
-        yf_ticker = yf.Ticker(ticker_clean)
-        df = yf_ticker.history(period="1mo", interval="1d")
-        if df is not None and not df.empty:
-            for idx, row in df.iterrows():
-                history_points.append({
-                    "date": idx.strftime("%Y-%m-%d"),
-                    "close": round(float(row["Close"]), 2),
-                    "open": round(float(row["Open"]), 2),
-                    "high": round(float(row["High"]), 2),
-                    "low": round(float(row["Low"]), 2),
-                    "volume": int(row["Volume"])
-                })
-        else:
-            history_points = generate_fallback_prices(ticker_clean)
-            data_source = "Deterministic Financial Simulation"
-    except Exception as e:
-        logger.warning(f"yfinance fetch failed for {ticker_clean}: {e}. Using deterministic fallback.")
+
+@app.get("/api/market/quote/{ticker}")
+async def get_quote_endpoint(ticker: str):
+    """
+    Fetches latest price, % change, open, high, low, volume, and 52-week range for an Indian stock or index.
+    """
+    quote = get_stock_quote(ticker)
+    return {
+        "status": "success",
+        "ticker": quote.get("ticker", ticker),
+        "data": quote
+    }
+
+
+@app.get("/api/market/quotes")
+async def get_multiple_quotes(tickers: str = Query("TCS.NS,RELIANCE.NS,INDIGO.NS,HDFCBANK.NS,TATAMOTORS.NS")):
+    """
+    Fetches batch quotes for multiple Indian equities.
+    """
+    ticker_list = [t.strip() for t in tickers.split(",") if t.strip()]
+    results = {}
+    for t in ticker_list:
+        results[t] = get_stock_quote(t)
+    return {
+        "status": "success",
+        "count": len(results),
+        "quotes": results
+    }
+
+
+@app.get("/api/price/{ticker}")
+async def get_price_history(
+    ticker: str,
+    timeframe: Optional[str] = Query("1M", description="Chart timeframe: 1D, 1W, 1M, 3M, 1Y, ALL")
+):
+    """
+    Fetches intraday or historical stock series via Yahoo Finance, calculates OHLCV,
+    and overlays matching news events and XGBoost quantitative price & risk forecast.
+    """
+    ticker_clean = normalize_ticker(ticker)
+    chart_result = get_chart_data(ticker_clean, timeframe or "1M")
+    history_points = chart_result.get("data", [])
+    data_source = chart_result.get("source", "Yahoo Finance")
+
+    # If no points returned from Yahoo Finance, use deterministic fallback
+    if not history_points:
         history_points = generate_fallback_prices(ticker_clean)
         data_source = "Deterministic Financial Simulation"
 
@@ -606,7 +646,8 @@ async def get_price_history(ticker: str):
     for n in NEWS_HISTORY:
         is_relevant = (
             ticker_clean in n.get("direct_tickers", []) or
-            ticker_clean in n.get("indirect_ripple_tickers", [])
+            ticker_clean in n.get("indirect_ripple_tickers", []) or
+            ticker.upper() in n.get("direct_tickers", [])
         )
         if is_relevant:
             ts_str = n.get("timestamp", "")[:10]
@@ -618,7 +659,7 @@ async def get_price_history(ticker: str):
                 "sentiment": n.get("sentiment"),
                 "risk_score": n.get("risk_score"),
                 "risk_category": n.get("risk_category"),
-                "is_ripple": ticker_clean in n.get("indirect_ripple_tickers", [])
+                "is_ripple": (ticker_clean in n.get("indirect_ripple_tickers", [])) or (ticker.upper() in n.get("indirect_ripple_tickers", []))
             })
 
     # Attach events to matching points
@@ -633,13 +674,21 @@ async def get_price_history(ticker: str):
     except Exception as e:
         logger.warning(f"Could not compute XGBoost prediction for {ticker_clean}: {e}")
 
+    # Quote stats
+    quote_info = chart_result.get("quote") or get_stock_quote(ticker_clean)
+
     return {
         "ticker": ticker_clean,
+        "timeframe": timeframe or "1M",
+        "is_intraday": chart_result.get("is_intraday", False),
         "source": data_source,
+        "data_mode": chart_result.get("data_mode", "Delayed 15-min / End-of-Day"),
         "count": len(history_points),
         "data": history_points,
+        "quote": quote_info,
+        "period_summary": chart_result.get("period_summary", {}),
         "xgb_forecast": xgb_forecast,
-        "disclaimer": "Historical price movement displayed alongside news events for context only; correlation does not imply causation."
+        "disclaimer": "Historical price movement displayed alongside news events for context only; correlation does not imply causation. Market data is delayed."
     }
 
 

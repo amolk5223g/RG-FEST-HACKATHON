@@ -804,6 +804,54 @@
   gap: var(--space-md);
 }
 
+/* Stock OHLCV & 52-Week Range Stat Strip */
+.stock-ohlcv-strip {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  padding: 8px 12px;
+  background: #F8FAFC;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  margin-top: -4px;
+}
+
+.ohlcv-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ohlcv-lbl {
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.ohlcv-val {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+.ohlcv-val.color-green {
+  color: #15803D;
+}
+
+.ohlcv-val.color-red {
+  color: #DC2626;
+}
+
+@media (max-width: 640px) {
+  .stock-ohlcv-strip {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px 10px;
+  }
+}
+
 .timeframe-group {
   display: flex;
   align-items: center;

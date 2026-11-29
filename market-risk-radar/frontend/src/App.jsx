@@ -1,0 +1,341 @@
+import React, { useState, useEffect } from 'react';
+import './styles/variables.css';
+import './styles/layout.css';
+import './styles/cards.css';
+import './styles/charts.css';
+
+import Navbar from './components/Navbar';
+import AlertBanner from './components/AlertBanner';
+import KPIRow from './components/KPIRow';
+import NewsAnalyzer from './components/NewsAnalyzer';
+import NewsFeed from './components/NewsFeed';
+import PriceOverlayChart from './components/PriceOverlayChart';
+import SentimentTrendChart from './components/SentimentTrendChart';
+import WatchlistManager from './components/WatchlistManager';
+import SectorRippleExplorer from './components/SectorRippleExplorer';
+import ModelEvaluationView from './components/ModelEvaluationView';
+import PortfolioDefense from './components/PortfolioDefense';
+
+const API_BASE = 'http://localhost:8000';
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('terminal');
+  const [newsList, setNewsList] = useState([]);
+  const [watchlist, setWatchlist] = useState([]);
+  const [kpis, setKpis] = useState(null);
+  const [activeAlert, setActiveAlert] = useState(null);
+  const [unreadAlertCount, setUnreadAlertCount] = useState(0);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [portfolioData, setPortfolioData] = useState(null);
+  const [isPortfolioLoading, setIsPortfolioLoading] = useState(false);
+
+  // Load initial data from backend
+  const fetchData = async () => {
+    try {
+      const [newsRes, watchRes, kpiRes] = await Promise.all([
+        fetch(`${API_BASE}/api/news`),
+        fetch(`${API_BASE}/api/watchlist`),
+        fetch(`${API_BASE}/api/kpis`)
+      ]);
+
+      const newsData = await newsRes.json();
+      const watchData = await watchRes.json();
+      const kpiData = await kpiRes.json();
+
+      setNewsList(newsData.news || []);
+      setWatchlist(watchData.watchlist || []);
+      setKpis(kpiData || null);
+
+      // Check if any sample news is an active alert
+      const highRisk = (newsData.news || []).find(
+        (n) => n.sentiment === 'Negative' && n.risk_score >= 7.0 && (n.direct_tickers || []).some(t => ['TCS.NS', 'RELIANCE.NS', 'INDIGO.NS'].includes(t))
+      );
+      if (highRisk && !activeAlert) {
+        setActiveAlert({
+          ticker: highRisk.direct_tickers[0],
+          risk_score: highRisk.risk_score,
+          threshold: 6.0,
+          trigger_type: 'Watchlist Direct Exposure',
+          headline: highRisk.headline
+        });
+        setUnreadAlertCount(1);
+      }
+
+      // Fetch Portfolio from Supabase
+      fetchPortfolio();
+    } catch (err) {
+      console.error('Failed to load initial application data:', err);
+    }
+  };
+
+  // Portfolio Supabase Handlers
+  const fetchPortfolio = async () => {
+    setIsPortfolioLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/portfolio`);
+      const json = await res.json();
+      if (json.status === 'success') {
+        setPortfolioData(json.data);
+      }
+    } catch (err) {
+      console.error('Failed to load portfolio:', err);
+    } finally {
+      setIsPortfolioLoading(false);
+    }
+  };
+
+  const handleLoadSamplePortfolio = async () => {
+    setIsPortfolioLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/portfolio/load-sample`, { method: 'POST' });
+      const json = await res.json();
+      if (json.status === 'success') {
+        setPortfolioData(json.data);
+      }
+    } catch (err) {
+      console.error('Failed to load sample portfolio:', err);
+    } finally {
+      setIsPortfolioLoading(false);
+    }
+  };
+
+  const handleUploadCSV = async (csvText, file = null) => {
+    setIsPortfolioLoading(true);
+    try {
+      let res;
+      if (file) {
+        const formData = new FormData();
+        formData.append('file', file);
+        res = await fetch(`${API_BASE}/api/portfolio/upload-csv`, {
+          method: 'POST',
+          body: formData
+        });
+      } else {
+        res = await fetch(`${API_BASE}/api/portfolio/upload-text`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ csv_content: csvText, user_id: 'default_user' })
+        });
+      }
+      const json = await res.json();
+      if (json.status === 'success') {
+        setPortfolioData(json.data);
+      } else {
+        throw new Error(json.detail || 'Upload failed');
+      }
+    } finally {
+      setIsPortfolioLoading(false);
+    }
+  };
+
+  const handleClearPortfolio = async () => {
+    if (!window.confirm('Are you sure you want to clear your portfolio holdings from Supabase?')) return;
+    setIsPortfolioLoading(true);
+    try {
+      await fetch(`${API_BASE}/api/portfolio`, { method: 'DELETE' });
+      setPortfolioData({
+        total_invested: 0,
+        total_current_value: 0,
+        portfolio_pnl: 0,
+        portfolio_pnl_pct: 0,
+        risk_exposure_score: 0,
+        exposure_tier: 'LOW',
+        at_risk_capital: 0,
+        safe_capital: 0,
+        holdings: []
+      });
+    } catch (err) {
+      console.error('Failed to clear portfolio:', err);
+    } finally {
+      setIsPortfolioLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  // Handle Breaking News Analysis
+  const handleAnalyze = async (headline, source = 'Live Terminal Input') => {
+    setIsAnalyzing(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ headline, source })
+      });
+
+      const json = await res.json();
+      if (json.status === 'success') {
+        const analyzedItem = json.data;
+        // Prepend to news list
+        setNewsList((prev) => [analyzedItem, ...prev]);
+
+        // Check if alerts were triggered
+        if (json.alerts_triggered && json.alerts && json.alerts.length > 0) {
+          const firstAlert = json.alerts[0];
+          setActiveAlert(firstAlert);
+          setUnreadAlertCount((c) => c + json.alerts.length);
+        }
+
+        // Refresh KPIs
+        const kpiRes = await fetch(`${API_BASE}/api/kpis`);
+        const kpiData = await kpiRes.json();
+        setKpis(kpiData);
+
+        // Recalculate portfolio risk exposure in real time
+        fetchPortfolio();
+      }
+    } catch (err) {
+      console.error('Analysis request failed:', err);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  // Watchlist handlers
+  const handleUpdateThreshold = async (ticker, newThreshold) => {
+    // Optimistic UI update
+    setWatchlist((prev) =>
+      prev.map((item) => (item.ticker === ticker ? { ...item, threshold: newThreshold } : item))
+    );
+
+    try {
+      await fetch(`${API_BASE}/api/watchlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticker, threshold: newThreshold })
+      });
+    } catch (err) {
+      console.error(`Failed to update threshold for ${ticker}:`, err);
+    }
+  };
+
+  const handleRemoveTicker = async (ticker) => {
+    // Optimistic UI removal
+    setWatchlist((prev) => prev.filter((item) => item.ticker !== ticker));
+
+    try {
+      await fetch(`${API_BASE}/api/watchlist/${ticker}`, {
+        method: 'DELETE'
+      });
+      // Refresh KPIs
+      const kpiRes = await fetch(`${API_BASE}/api/kpis`);
+      const kpiData = await kpiRes.json();
+      setKpis(kpiData);
+    } catch (err) {
+      console.error(`Failed to delete ${ticker}:`, err);
+    }
+  };
+
+  const handleAddTicker = async (ticker, threshold) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/watchlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticker, threshold })
+      });
+      const data = await res.json();
+      if (data.status === 'success') {
+        setWatchlist((prev) => {
+          const exists = prev.some((w) => w.ticker === ticker);
+          if (exists) {
+            return prev.map((w) => (w.ticker === ticker ? data.entry : w));
+          }
+          return [...prev, data.entry];
+        });
+        // Refresh KPIs
+        const kpiRes = await fetch(`${API_BASE}/api/kpis`);
+        const kpiData = await kpiRes.json();
+        setKpis(kpiData);
+
+        // Recalculate portfolio risk exposure in real time
+        fetchPortfolio();
+      }
+    } catch (err) {
+      console.error(`Failed to add ${ticker}:`, err);
+    }
+  };
+
+  const handleSimulateScenario = (headline) => {
+    setActiveTab('terminal');
+    handleAnalyze(headline, 'Sector Ripple Scenario');
+  };
+
+  return (
+    <div className="app-root">
+      {/* Sticky Navigation */}
+      <Navbar
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        unreadAlertCount={unreadAlertCount}
+        onBellClick={() => {
+          if (activeAlert) {
+            setActiveTab('terminal');
+          }
+        }}
+      />
+
+      {/* Dismissible High-Risk Alert Banner */}
+      <AlertBanner
+        activeAlert={activeAlert}
+        onDismiss={() => {
+          setActiveAlert(null);
+          setUnreadAlertCount(0);
+        }}
+      />
+
+      {/* Main Container */}
+      <main className="main-content">
+        {activeTab === 'terminal' && (
+          <>
+            {/* Top KPIs Row */}
+            <KPIRow kpis={kpis} />
+
+            {/* Breaking News Simulator & Analyzer */}
+            <NewsAnalyzer onAnalyze={handleAnalyze} isAnalyzing={isAnalyzing} />
+
+            {/* Split Workspace: 60% Left Feed / 40% Right Analytics & Watchlist */}
+            <div className="split-workspace">
+              {/* Left Column: Explainable Risk Signal Feed */}
+              <div className="workspace-left">
+                <NewsFeed newsList={newsList} />
+              </div>
+
+              {/* Right Column: Overlay Price Chart, Sentiment Distribution, Watchlist */}
+              <div className="workspace-right">
+                <PriceOverlayChart initialTicker="TCS.NS" />
+                <SentimentTrendChart newsList={newsList} />
+                <WatchlistManager
+                  watchlist={watchlist}
+                  onUpdateThreshold={handleUpdateThreshold}
+                  onRemoveTicker={handleRemoveTicker}
+                  onAddTicker={handleAddTicker}
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        {activeTab === 'portfolio' && (
+          <PortfolioDefense
+            portfolioData={portfolioData}
+            onRefresh={fetchPortfolio}
+            onLoadSample={handleLoadSamplePortfolio}
+            onUploadCSV={handleUploadCSV}
+            onClearPortfolio={handleClearPortfolio}
+            isLoading={isPortfolioLoading}
+          />
+        )}
+
+        {activeTab === 'ripple' && (
+          <SectorRippleExplorer onSimulateScenario={handleSimulateScenario} />
+        )}
+
+        {activeTab === 'eval' && (
+          <ModelEvaluationView />
+        )}
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,261 @@
+{
+  "sectors": {
+    "IT Services": {
+      "description": "Information technology consulting, software exporters, and digital engineering services.",
+      "primary_tickers": ["TCS.NS", "INFY.NS", "WIPRO.NS", "HCLTECH.NS", "TECHM.NS"],
+      "key_drivers": ["US enterprise tech spending", "BFSI client budgets", "USD-INR exchange rate", "AI transformation contracts", "Attrition rates"]
+    },
+    "Energy & Retail": {
+      "description": "Oil exploration, refining, petrochemicals, telecommunications, and organized retail.",
+      "primary_tickers": ["RELIANCE.NS", "ONGC.NS", "BPCL.NS"],
+      "key_drivers": ["Brent crude benchmark", "Gross refining margins (GRM)", "Windfall taxes", "Consumer retail footfall", "Telecom ARPU"]
+    },
+    "Aviation": {
+      "description": "Commercial passenger airlines, fleet operations, and aviation infrastructure.",
+      "primary_tickers": ["INDIGO.NS", "SPICEJET.BO"],
+      "key_drivers": ["Aviation Turbine Fuel (ATF)", "Passenger load factor (PLF)", "Aircraft leasing rates in USD", "DGCA safety audits", "Airport passenger tariffs"]
+    },
+    "Banking & Finance": {
+      "description": "Public and private scheduled commercial banks, retail lending, and corporate credit.",
+      "primary_tickers": ["HDFCBANK.NS", "ICICIBANK.NS", "SBIN.NS", "KOTAKBANK.NS"],
+      "key_drivers": ["RBI Repo rate", "Net Interest Margins (NIM)", "Gross Non-Performing Assets (GNPA)", "Credit growth trajectory", "Deposit mobilization costs"]
+    },
+    "Auto & EV": {
+      "description": "Passenger vehicles, commercial trucks, utility vehicles, and electric vehicle manufacturing.",
+      "primary_tickers": ["TATAMOTORS.NS", "MARUTI.NS", "M&M.NS"],
+      "key_drivers": ["Auto financing interest rates", "Steel and aluminum commodity costs", "Semiconductor component lead times", "Rural monsoon demand", "EV battery pack parity"]
+    }
+  },
+  "companies": [
+    {
+      "ticker": "TCS.NS",
+      "name": "Tata Consultancy Services Ltd",
+      "sector": "IT Services",
+      "aliases": ["tcs", "tata consultancy services", "tata consultancy", "tata sons it"],
+      "ripple_relations": {
+        "suppliers": [],
+        "competitors": ["INFY.NS", "WIPRO.NS", "HCLTECH.NS"],
+        "dependent_sectors": ["Banking & Finance"],
+        "ripple_tickers": ["INFY.NS", "WIPRO.NS"]
+      }
+    },
+    {
+      "ticker": "INFY.NS",
+      "name": "Infosys Ltd",
+      "sector": "IT Services",
+      "aliases": ["infosys", "infy", "infosys technologies", "salil parekh"],
+      "ripple_relations": {
+        "competitors": ["TCS.NS", "WIPRO.NS", "HCLTECH.NS"],
+        "dependent_sectors": ["Banking & Finance"],
+        "ripple_tickers": ["TCS.NS", "WIPRO.NS"]
+      }
+    },
+    {
+      "ticker": "WIPRO.NS",
+      "name": "Wipro Ltd",
+      "sector": "IT Services",
+      "aliases": ["wipro", "wipro enterprises", "azim premji"],
+      "ripple_relations": {
+        "competitors": ["TCS.NS", "INFY.NS", "HCLTECH.NS"],
+        "dependent_sectors": ["Banking & Finance"],
+        "ripple_tickers": ["TCS.NS", "INFY.NS"]
+      }
+    },
+    {
+      "ticker": "HCLTECH.NS",
+      "name": "HCL Technologies Ltd",
+      "sector": "IT Services",
+      "aliases": ["hcl tech", "hcl technologies", "hcltech", "shiv nadar"],
+      "ripple_relations": {
+        "competitors": ["TCS.NS", "INFY.NS", "WIPRO.NS"],
+        "ripple_tickers": ["TCS.NS", "INFY.NS"]
+      }
+    },
+    {
+      "ticker": "TECHM.NS",
+      "name": "Tech Mahindra Ltd",
+      "sector": "IT Services",
+      "aliases": ["tech mahindra", "techm"],
+      "ripple_relations": {
+        "competitors": ["TCS.NS", "INFY.NS"],
+        "ripple_tickers": ["TCS.NS", "WIPRO.NS"]
+      }
+    },
+    {
+      "ticker": "RELIANCE.NS",
+      "name": "Reliance Industries Ltd",
+      "sector": "Energy & Retail",
+      "aliases": ["reliance", "reliance industries", "ril", "mukesh ambani", "jio", "reliance retail"],
+      "ripple_relations": {
+        "sensitive_to": ["Crude Oil", "Telecom ARPU", "Windfall Tax"],
+        "ripple_tickers": ["ONGC.NS", "BPCL.NS"]
+      }
+    },
+    {
+      "ticker": "ONGC.NS",
+      "name": "Oil and Natural Gas Corporation Ltd",
+      "sector": "Energy & Retail",
+      "aliases": ["ongc", "oil and natural gas corp", "oil & natural gas"],
+      "ripple_relations": {
+        "sensitive_to": ["Crude Oil", "Windfall Tax"],
+        "ripple_tickers": ["RELIANCE.NS", "BPCL.NS"]
+      }
+    },
+    {
+      "ticker": "BPCL.NS",
+      "name": "Bharat Petroleum Corporation Ltd",
+      "sector": "Energy & Retail",
+      "aliases": ["bpcl", "bharat petroleum"],
+      "ripple_relations": {
+        "sensitive_to": ["Crude Oil", "Retail Fuel Subsidies"],
+        "ripple_tickers": ["ONGC.NS", "RELIANCE.NS"]
+      }
+    },
+    {
+      "ticker": "INDIGO.NS",
+      "name": "InterGlobe Aviation Ltd (IndiGo)",
+      "sector": "Aviation",
+      "aliases": ["indigo", "interglobe aviation", "interglobe", "indigo airlines"],
+      "ripple_relations": {
+        "cost_drivers": ["Aviation Turbine Fuel (ATF)", "Crude Oil"],
+        "competitors": ["SPICEJET.BO"],
+        "ripple_tickers": ["SPICEJET.BO"]
+      }
+    },
+    {
+      "ticker": "SPICEJET.BO",
+      "name": "SpiceJet Ltd",
+      "sector": "Aviation",
+      "aliases": ["spicejet", "spice jet", "ajay singh"],
+      "ripple_relations": {
+        "cost_drivers": ["Aviation Turbine Fuel (ATF)", "Crude Oil"],
+        "competitors": ["INDIGO.NS"],
+        "ripple_tickers": ["INDIGO.NS"]
+      }
+    },
+    {
+      "ticker": "HDFCBANK.NS",
+      "name": "HDFC Bank Ltd",
+      "sector": "Banking & Finance",
+      "aliases": ["hdfc bank", "hdfc", "housing development finance corp"],
+      "ripple_relations": {
+        "competitors": ["ICICIBANK.NS", "SBIN.NS", "KOTAKBANK.NS"],
+        "ripple_tickers": ["ICICIBANK.NS", "SBIN.NS"]
+      }
+    },
+    {
+      "ticker": "ICICIBANK.NS",
+      "name": "ICICI Bank Ltd",
+      "sector": "Banking & Finance",
+      "aliases": ["icici bank", "icici"],
+      "ripple_relations": {
+        "competitors": ["HDFCBANK.NS", "SBIN.NS", "KOTAKBANK.NS"],
+        "ripple_tickers": ["HDFCBANK.NS", "SBIN.NS"]
+      }
+    },
+    {
+      "ticker": "SBIN.NS",
+      "name": "State Bank of India",
+      "sector": "Banking & Finance",
+      "aliases": ["sbi", "state bank of india", "sbin", "state bank"],
+      "ripple_relations": {
+        "competitors": ["HDFCBANK.NS", "ICICIBANK.NS"],
+        "ripple_tickers": ["HDFCBANK.NS", "ICICIBANK.NS"]
+      }
+    },
+    {
+      "ticker": "KOTAKBANK.NS",
+      "name": "Kotak Mahindra Bank Ltd",
+      "sector": "Banking & Finance",
+      "aliases": ["kotak bank", "kotak mahindra bank", "kotak"],
+      "ripple_relations": {
+        "competitors": ["HDFCBANK.NS", "ICICIBANK.NS"],
+        "ripple_tickers": ["HDFCBANK.NS", "ICICIBANK.NS"]
+      }
+    },
+    {
+      "ticker": "TATAMOTORS.NS",
+      "name": "Tata Motors Ltd",
+      "sector": "Auto & EV",
+      "aliases": ["tata motors", "tatamotors", "jlr", "jaguar land rover", "tata ev"],
+      "ripple_relations": {
+        "competitors": ["MARUTI.NS", "M&M.NS"],
+        "cost_drivers": ["Steel", "Lithium Battery", "Semiconductors"],
+        "ripple_tickers": ["MARUTI.NS", "M&M.NS"]
+      }
+    },
+    {
+      "ticker": "MARUTI.NS",
+      "name": "Maruti Suzuki India Ltd",
+      "sector": "Auto & EV",
+      "aliases": ["maruti", "maruti suzuki", "suzuki india", "msil"],
+      "ripple_relations": {
+        "competitors": ["TATAMOTORS.NS", "M&M.NS"],
+        "cost_drivers": ["Steel", "Auto Loan Interest Rates"],
+        "ripple_tickers": ["TATAMOTORS.NS", "M&M.NS"]
+      }
+    },
+    {
+      "ticker": "M&M.NS",
+      "name": "Mahindra & Mahindra Ltd",
+      "sector": "Auto & EV",
+      "aliases": ["mahindra & mahindra", "mahindra", "m&m", "anand mahindra"],
+      "ripple_relations": {
+        "competitors": ["TATAMOTORS.NS", "MARUTI.NS"],
+        "ripple_tickers": ["TATAMOTORS.NS", "MARUTI.NS"]
+      }
+    }
+  ],
+  "macro_triggers": [
+    {
+      "theme": "Crude Oil & Aviation Fuel Spikes",
+      "keywords": [
+        "crude", "crude oil", "brent", "brent crude", "opec", "oil surge", "fuel price", 
+        "jet fuel", "atf", "aviation turbine fuel", "barrel", "petroleum price", "refining margin"
+      ],
+      "affected_sectors": ["Aviation", "Energy & Retail", "Auto & EV"],
+      "ripple_tickers": ["INDIGO.NS", "SPICEJET.BO", "RELIANCE.NS", "ONGC.NS", "BPCL.NS"],
+      "ripple_mechanism": "Surging international crude and ATF prices escalate airline operating costs by ~40%, penalizing aviation cash flows (IndiGo, SpiceJet), while expanding upstream oil producers' upstream realization (ONGC, Reliance)."
+    },
+    {
+      "theme": "Monetary Tightening & Interest Rates",
+      "keywords": [
+        "rbi", "repo rate", "rate hike", "monetary policy", "interest rate", "inflation", 
+        "cpi", "tightening", "reserve bank of india", "basis points hike", "liquidity deficit"
+      ],
+      "affected_sectors": ["Banking & Finance", "Auto & EV"],
+      "ripple_tickers": ["HDFCBANK.NS", "ICICIBANK.NS", "SBIN.NS", "TATAMOTORS.NS", "MARUTI.NS"],
+      "ripple_mechanism": "Higher central bank policy rates raise borrowing and EMI costs, which dampens discretionary auto loan disbursals (Maruti, Tata Motors) and recalibrates bank Net Interest Margins (NIM)."
+    },
+    {
+      "theme": "US BFSI & Global Enterprise IT Budget Cuts",
+      "keywords": [
+        "us recession", "tech layoffs", "bfsi budget", "enterprise spending", "wall street banks", 
+        "us client", "h-1b", "h1b", "nasdaq selloff", "federal reserve rate", "cloud slowdown"
+      ],
+      "affected_sectors": ["IT Services"],
+      "ripple_tickers": ["TCS.NS", "INFY.NS", "WIPRO.NS", "HCLTECH.NS"],
+      "ripple_mechanism": "North American BFSI and enterprise clients generate over 50% of revenue for Indian IT exporters, meaning any offshore budget contraction or contract delays cascade directly across Tier-1 software majors."
+    },
+    {
+      "theme": "Semiconductor & Battery Supply Chain Disruption",
+      "keywords": [
+        "chip shortage", "semiconductor", "microchip", "wafer supply", "lithium price", 
+        "ev subsidy", "battery cells", "cobalt shortage", "auto component delay"
+      ],
+      "affected_sectors": ["Auto & EV"],
+      "ripple_tickers": ["TATAMOTORS.NS", "MARUTI.NS", "M&M.NS"],
+      "ripple_mechanism": "Component bottlenecks in automotive microcontrollers and battery cells trigger assembly plant slowdowns, extend delivery waiting periods, and erode OEM operating margins."
+    },
+    {
+      "theme": "Regulatory Sanctions & Financial Compliance Action",
+      "keywords": [
+        "sebi", "rbi restriction", "compliance penalty", "forensic audit", "enforcement directorate", 
+        "ed probe", "accounting irregularity", "whistleblower", "licence suspension", "regulatory probe"
+      ],
+      "affected_sectors": ["Banking & Finance", "Energy & Retail"],
+      "ripple_tickers": ["HDFCBANK.NS", "ICICIBANK.NS", "SBIN.NS", "RELIANCE.NS"],
+      "ripple_mechanism": "Regulatory penalties and supervisory restrictions increase compliance overhead, compress valuation multiples, and impose moratoriums on fresh customer onboarding or product rollouts."
+    }
+  ]
+}

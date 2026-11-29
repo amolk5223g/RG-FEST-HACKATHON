@@ -1,0 +1,623 @@
+{
+  "model_name": "ProsusAI/finbert (Financial Domain Sentiment Transformer)",
+  "dataset_size": 30,
+  "overall": {
+    "accuracy": 0.7333,
+    "macro_precision": 0.7381,
+    "macro_recall": 0.7253,
+    "macro_f1": 0.7242
+  },
+  "per_class": {
+    "Positive": {
+      "precision": 0.7143,
+      "recall": 0.9091,
+      "f1_score": 0.8,
+      "support": 11
+    },
+    "Neutral": {
+      "precision": 0.75,
+      "recall": 0.6667,
+      "f1_score": 0.7059,
+      "support": 9
+    },
+    "Negative": {
+      "precision": 0.75,
+      "recall": 0.6,
+      "f1_score": 0.6667,
+      "support": 10
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "Positive",
+      "Neutral",
+      "Negative"
+    ],
+    "matrix": [
+      [
+        10,
+        1,
+        0
+      ],
+      [
+        1,
+        6,
+        2
+      ],
+      [
+        3,
+        1,
+        6
+      ]
+    ]
+  },
+  "sample_evaluations": [
+    {
+      "id": "news-001",
+      "headline": "SEBI slaps \u20b915 crore penalty on leading private lender over reporting discrepancies in derivative transactions",
+      "true_sentiment": "Negative",
+      "predicted_sentiment": "Negative",
+      "is_correct": true,
+      "confidence": 0.9476,
+      "polarity_score": -0.9272,
+      "risk_score": 9.8,
+      "risk_category": "Regulatory / Legal",
+      "direct_tickers": [],
+      "indirect_ripple_tickers": [
+        "HDFCBANK.NS",
+        "ICICIBANK.NS",
+        "RELIANCE.NS",
+        "SBIN.NS"
+      ],
+      "why_it_matters": "FinBERT identifies an elevated risk severity (9.8/10, 94% confidence) under Regulatory / Legal impacting market benchmarks within Banking & Finance. This triggers downstream 2nd-order ripple pressure across dependent peers (HDFCBANK.NS, ICICIBANK.NS, RELIANCE.NS), driven by supply-chain and margin contagion."
+    },
+    {
+      "id": "news-002",
+      "headline": "Brent crude surges 8% to $94 per barrel as Red Sea tanker attacks trigger global fuel supply shock",
+      "true_sentiment": "Negative",
+      "predicted_sentiment": "Positive",
+      "is_correct": false,
+      "confidence": 0.8898,
+      "polarity_score": 0.8138,
+      "risk_score": 1.2,
+      "risk_category": "Supply Chain / Cost",
+      "direct_tickers": [],
+      "indirect_ripple_tickers": [
+        "BPCL.NS",
+        "INDIGO.NS",
+        "ONGC.NS",
+        "RELIANCE.NS",
+        "SPICEJET.BO"
+      ],
+      "why_it_matters": "The model registers a constructive Supply Chain / Cost catalyst (88% confidence), positioning market benchmarks favorably with minimal downside risk (1.2/10). Positive sentiment may also generate synergistic spillover benefits for aligned sector constituents (BPCL.NS, INDIGO.NS, ONGC.NS)."
+    },
+    {
+      "id": "news-003",
+      "headline": "TCS bags landmark $1.2 billion digital transformation mega-deal with UK retail giant",
+      "true_sentiment": "Positive",
+      "predicted_sentiment": "Positive",
+      "is_correct": true,
+      "confidence": 0.8897,
+      "polarity_score": 0.8789,
+      "risk_score": 1.2,
+      "risk_category": "Growth / Expansion",
+      "direct_tickers": [
+        "TCS.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "INFY.NS",
+        "WIPRO.NS"
+      ],
+      "why_it_matters": "The model registers a constructive Growth / Expansion catalyst (88% confidence), positioning TCS.NS favorably with minimal downside risk (1.2/10). Positive sentiment may also generate synergistic spillover benefits for aligned sector constituents (INFY.NS, WIPRO.NS)."
+    },
+    {
+      "id": "news-004",
+      "headline": "Infosys Board approves scheduled Q3 audited financial results review and announces interim dividend date",
+      "true_sentiment": "Neutral",
+      "predicted_sentiment": "Neutral",
+      "is_correct": true,
+      "confidence": 0.8426,
+      "polarity_score": -0.09,
+      "risk_score": 4.3,
+      "risk_category": "Regulatory / Legal",
+      "direct_tickers": [
+        "INFY.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "TCS.NS",
+        "WIPRO.NS"
+      ],
+      "why_it_matters": "The signal indicates balanced or routine operational disclosure for INFY.NS (84% neutral confidence, risk level 4.3/10). No immediate structural supply-chain disruption is detected, maintaining baseline valuation assumptions across the sector."
+    },
+    {
+      "id": "news-005",
+      "headline": "IndiGo faces sharp margin squeeze as domestic Aviation Turbine Fuel prices surge 12% in monthly revision",
+      "true_sentiment": "Negative",
+      "predicted_sentiment": "Negative",
+      "is_correct": true,
+      "confidence": 0.877,
+      "polarity_score": -0.7682,
+      "risk_score": 9.5,
+      "risk_category": "Regulatory / Legal",
+      "direct_tickers": [
+        "INDIGO.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "BPCL.NS",
+        "ONGC.NS",
+        "RELIANCE.NS",
+        "SPICEJET.BO"
+      ],
+      "why_it_matters": "FinBERT identifies an elevated risk severity (9.5/10, 87% confidence) under Regulatory / Legal impacting INDIGO.NS within Auto & EV. This triggers downstream 2nd-order ripple pressure across dependent peers (BPCL.NS, ONGC.NS, RELIANCE.NS), driven by supply-chain and margin contagion."
+    },
+    {
+      "id": "news-006",
+      "headline": "Tata Motors registers 24% year-on-year jump in electric passenger vehicle sales for festive quarter",
+      "true_sentiment": "Positive",
+      "predicted_sentiment": "Positive",
+      "is_correct": true,
+      "confidence": 0.9417,
+      "polarity_score": 0.9123,
+      "risk_score": 1.1,
+      "risk_category": "Earnings / Demand",
+      "direct_tickers": [
+        "TATAMOTORS.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "M&M.NS",
+        "MARUTI.NS"
+      ],
+      "why_it_matters": "The model registers a constructive Earnings / Demand catalyst (94% confidence), positioning TATAMOTORS.NS favorably with minimal downside risk (1.1/10). Positive sentiment may also generate synergistic spillover benefits for aligned sector constituents (M&M.NS, MARUTI.NS)."
+    },
+    {
+      "id": "news-007",
+      "headline": "HDFC Bank posts steady 14% loan growth in retail portfolio while keeping gross NPAs stable at 1.24%",
+      "true_sentiment": "Positive",
+      "predicted_sentiment": "Positive",
+      "is_correct": true,
+      "confidence": 0.9544,
+      "polarity_score": 0.9371,
+      "risk_score": 1.1,
+      "risk_category": "Regulatory / Legal",
+      "direct_tickers": [
+        "HDFCBANK.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "ICICIBANK.NS",
+        "SBIN.NS"
+      ],
+      "why_it_matters": "The model registers a constructive Regulatory / Legal catalyst (95% confidence), positioning HDFCBANK.NS favorably with minimal downside risk (1.1/10). Positive sentiment may also generate synergistic spillover benefits for aligned sector constituents (ICICIBANK.NS, SBIN.NS)."
+    },
+    {
+      "id": "news-008",
+      "headline": "Reliance Industries signs MoU for 10 GW solar manufacturing facility in Gujarat green energy corridor",
+      "true_sentiment": "Positive",
+      "predicted_sentiment": "Positive",
+      "is_correct": true,
+      "confidence": 0.6883,
+      "polarity_score": 0.6752,
+      "risk_score": 1.6,
+      "risk_category": "Growth / Expansion",
+      "direct_tickers": [
+        "RELIANCE.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "BPCL.NS",
+        "ONGC.NS"
+      ],
+      "why_it_matters": "The model registers a constructive Growth / Expansion catalyst (68% confidence), positioning RELIANCE.NS favorably with minimal downside risk (1.6/10). Positive sentiment may also generate synergistic spillover benefits for aligned sector constituents (BPCL.NS, ONGC.NS)."
+    },
+    {
+      "id": "news-009",
+      "headline": "SpiceJet grounded aircraft count rises to 28 amid ongoing lessor disputes and spare engine delays",
+      "true_sentiment": "Negative",
+      "predicted_sentiment": "Negative",
+      "is_correct": true,
+      "confidence": 0.9668,
+      "polarity_score": -0.9489,
+      "risk_score": 9.9,
+      "risk_category": "Earnings / Demand",
+      "direct_tickers": [
+        "SPICEJET.BO"
+      ],
+      "indirect_ripple_tickers": [
+        "INDIGO.NS"
+      ],
+      "why_it_matters": "FinBERT identifies an elevated risk severity (9.9/10, 96% confidence) under Earnings / Demand impacting SPICEJET.BO within Aviation. This triggers downstream 2nd-order ripple pressure across dependent peers (INDIGO.NS), driven by supply-chain and margin contagion."
+    },
+    {
+      "id": "news-010",
+      "headline": "RBI keeps repo rate unchanged at 6.5% following monetary policy committee review meeting",
+      "true_sentiment": "Neutral",
+      "predicted_sentiment": "Neutral",
+      "is_correct": true,
+      "confidence": 0.7405,
+      "polarity_score": -0.167,
+      "risk_score": 4.1,
+      "risk_category": "Regulatory / Legal",
+      "direct_tickers": [],
+      "indirect_ripple_tickers": [
+        "HDFCBANK.NS",
+        "ICICIBANK.NS",
+        "MARUTI.NS",
+        "SBIN.NS",
+        "TATAMOTORS.NS"
+      ],
+      "why_it_matters": "The signal indicates balanced or routine operational disclosure for market benchmarks (74% neutral confidence, risk level 4.1/10). No immediate structural supply-chain disruption is detected, maintaining baseline valuation assumptions across the sector."
+    },
+    {
+      "id": "news-011",
+      "headline": "Maruti Suzuki halts second-shift production at Manesar facility due to acute semiconductor microchip shortage",
+      "true_sentiment": "Negative",
+      "predicted_sentiment": "Negative",
+      "is_correct": true,
+      "confidence": 0.945,
+      "polarity_score": -0.9361,
+      "risk_score": 9.8,
+      "risk_category": "Supply Chain / Cost",
+      "direct_tickers": [
+        "MARUTI.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "M&M.NS",
+        "TATAMOTORS.NS"
+      ],
+      "why_it_matters": "FinBERT identifies an elevated risk severity (9.8/10, 94% confidence) under Supply Chain / Cost impacting MARUTI.NS within Auto & EV. This triggers downstream 2nd-order ripple pressure across dependent peers (M&M.NS, TATAMOTORS.NS), driven by supply-chain and margin contagion."
+    },
+    {
+      "id": "news-012",
+      "headline": "Wipro misses quarterly EBIT margin forecast as North American BFSI enterprise consulting contracts slow",
+      "true_sentiment": "Negative",
+      "predicted_sentiment": "Positive",
+      "is_correct": false,
+      "confidence": 0.6759,
+      "polarity_score": 0.433,
+      "risk_score": 1.6,
+      "risk_category": "Earnings / Demand",
+      "direct_tickers": [
+        "WIPRO.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "INFY.NS",
+        "TCS.NS"
+      ],
+      "why_it_matters": "The model registers a constructive Earnings / Demand catalyst (67% confidence), positioning WIPRO.NS favorably with minimal downside risk (1.6/10). Positive sentiment may also generate synergistic spillover benefits for aligned sector constituents (INFY.NS, TCS.NS)."
+    },
+    {
+      "id": "news-013",
+      "headline": "ICICI Bank launches co-branded corporate travel credit card in partnership with airline alliance",
+      "true_sentiment": "Neutral",
+      "predicted_sentiment": "Positive",
+      "is_correct": false,
+      "confidence": 0.6137,
+      "polarity_score": 0.6045,
+      "risk_score": 1.8,
+      "risk_category": "Regulatory / Legal",
+      "direct_tickers": [
+        "ICICIBANK.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "HDFCBANK.NS",
+        "SBIN.NS"
+      ],
+      "why_it_matters": "The model registers a constructive Regulatory / Legal catalyst (61% confidence), positioning ICICIBANK.NS favorably with minimal downside risk (1.8/10). Positive sentiment may also generate synergistic spillover benefits for aligned sector constituents (HDFCBANK.NS, SBIN.NS)."
+    },
+    {
+      "id": "news-014",
+      "headline": "State Bank of India raises \u20b910,000 crore via tier-2 infrastructure bonds with strong oversubscription",
+      "true_sentiment": "Positive",
+      "predicted_sentiment": "Positive",
+      "is_correct": true,
+      "confidence": 0.9448,
+      "polarity_score": 0.9258,
+      "risk_score": 1.1,
+      "risk_category": "Regulatory / Legal",
+      "direct_tickers": [
+        "SBIN.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "HDFCBANK.NS",
+        "ICICIBANK.NS"
+      ],
+      "why_it_matters": "The model registers a constructive Regulatory / Legal catalyst (94% confidence), positioning SBIN.NS favorably with minimal downside risk (1.1/10). Positive sentiment may also generate synergistic spillover benefits for aligned sector constituents (HDFCBANK.NS, ICICIBANK.NS)."
+    },
+    {
+      "id": "news-015",
+      "headline": "ONGC discovers two new deepwater offshore oil and gas reserves in Krishna Godavari basin block",
+      "true_sentiment": "Positive",
+      "predicted_sentiment": "Positive",
+      "is_correct": true,
+      "confidence": 0.7024,
+      "polarity_score": 0.6938,
+      "risk_score": 1.6,
+      "risk_category": "Supply Chain / Cost",
+      "direct_tickers": [
+        "ONGC.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "BPCL.NS",
+        "RELIANCE.NS"
+      ],
+      "why_it_matters": "The model registers a constructive Supply Chain / Cost catalyst (70% confidence), positioning ONGC.NS favorably with minimal downside risk (1.6/10). Positive sentiment may also generate synergistic spillover benefits for aligned sector constituents (BPCL.NS, RELIANCE.NS)."
+    },
+    {
+      "id": "news-016",
+      "headline": "HCL Technologies completes acquisition of German cloud consulting firm to expand European footprint",
+      "true_sentiment": "Positive",
+      "predicted_sentiment": "Positive",
+      "is_correct": true,
+      "confidence": 0.9146,
+      "polarity_score": 0.9053,
+      "risk_score": 1.2,
+      "risk_category": "Growth / Expansion",
+      "direct_tickers": [
+        "HCLTECH.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "INFY.NS",
+        "TCS.NS"
+      ],
+      "why_it_matters": "The model registers a constructive Growth / Expansion catalyst (91% confidence), positioning HCLTECH.NS favorably with minimal downside risk (1.2/10). Positive sentiment may also generate synergistic spillover benefits for aligned sector constituents (INFY.NS, TCS.NS)."
+    },
+    {
+      "id": "news-017",
+      "headline": "Government hikes windfall tax on domestic crude oil production to \u20b93,200 per tonne",
+      "true_sentiment": "Negative",
+      "predicted_sentiment": "Neutral",
+      "is_correct": false,
+      "confidence": 0.4563,
+      "polarity_score": -0.0217,
+      "risk_score": 3.7,
+      "risk_category": "Supply Chain / Cost",
+      "direct_tickers": [],
+      "indirect_ripple_tickers": [
+        "BPCL.NS",
+        "INDIGO.NS",
+        "ONGC.NS",
+        "RELIANCE.NS",
+        "SPICEJET.BO"
+      ],
+      "why_it_matters": "The signal indicates balanced or routine operational disclosure for market benchmarks (45% neutral confidence, risk level 3.7/10). No immediate structural supply-chain disruption is detected, maintaining baseline valuation assumptions across the sector."
+    },
+    {
+      "id": "news-018",
+      "headline": "Tata Motors opens 50th dedicated EV showroom in South India as part of retail network expansion",
+      "true_sentiment": "Positive",
+      "predicted_sentiment": "Neutral",
+      "is_correct": false,
+      "confidence": 0.7485,
+      "polarity_score": 0.2365,
+      "risk_score": 4.1,
+      "risk_category": "Growth / Expansion",
+      "direct_tickers": [
+        "TATAMOTORS.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "M&M.NS",
+        "MARUTI.NS"
+      ],
+      "why_it_matters": "The signal indicates balanced or routine operational disclosure for TATAMOTORS.NS (74% neutral confidence, risk level 4.1/10). No immediate structural supply-chain disruption is detected, maintaining baseline valuation assumptions across the sector."
+    },
+    {
+      "id": "news-019",
+      "headline": "Maruti Suzuki board schedules annual general meeting for September 18 via video conference",
+      "true_sentiment": "Neutral",
+      "predicted_sentiment": "Neutral",
+      "is_correct": true,
+      "confidence": 0.9397,
+      "polarity_score": -0.0196,
+      "risk_score": 4.4,
+      "risk_category": "General Market Signal",
+      "direct_tickers": [
+        "MARUTI.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "M&M.NS",
+        "TATAMOTORS.NS"
+      ],
+      "why_it_matters": "The signal indicates balanced or routine operational disclosure for MARUTI.NS (93% neutral confidence, risk level 4.4/10). No immediate structural supply-chain disruption is detected, maintaining baseline valuation assumptions across the sector."
+    },
+    {
+      "id": "news-020",
+      "headline": "Kotak Mahindra Bank receives regulatory green light from RBI to appoint new chief risk officer",
+      "true_sentiment": "Neutral",
+      "predicted_sentiment": "Neutral",
+      "is_correct": true,
+      "confidence": 0.8562,
+      "polarity_score": 0.0941,
+      "risk_score": 4.3,
+      "risk_category": "Regulatory / Legal",
+      "direct_tickers": [
+        "M&M.NS",
+        "KOTAKBANK.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "HDFCBANK.NS",
+        "ICICIBANK.NS",
+        "MARUTI.NS",
+        "SBIN.NS",
+        "TATAMOTORS.NS"
+      ],
+      "why_it_matters": "The signal indicates balanced or routine operational disclosure for KOTAKBANK.NS, M&M.NS (85% neutral confidence, risk level 4.3/10). No immediate structural supply-chain disruption is detected, maintaining baseline valuation assumptions across the sector."
+    },
+    {
+      "id": "news-021",
+      "headline": "DGCA orders enhanced safety audit and random ramp checks on domestic low-cost carrier fleets",
+      "true_sentiment": "Negative",
+      "predicted_sentiment": "Positive",
+      "is_correct": false,
+      "confidence": 0.8061,
+      "polarity_score": 0.7891,
+      "risk_score": 1.4,
+      "risk_category": "Regulatory / Legal",
+      "direct_tickers": [],
+      "indirect_ripple_tickers": [],
+      "why_it_matters": "The model registers a constructive Regulatory / Legal catalyst (80% confidence), positioning market benchmarks favorably with minimal downside risk (1.4/10). Sustained order traction and operational momentum are expected to support near-term earnings resilience."
+    },
+    {
+      "id": "news-022",
+      "headline": "Mahindra & Mahindra announces partnership with global battery supplier for next-generation electric SUVs",
+      "true_sentiment": "Positive",
+      "predicted_sentiment": "Positive",
+      "is_correct": true,
+      "confidence": 0.9093,
+      "polarity_score": 0.8992,
+      "risk_score": 1.2,
+      "risk_category": "Growth / Expansion",
+      "direct_tickers": [
+        "M&M.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "MARUTI.NS",
+        "TATAMOTORS.NS"
+      ],
+      "why_it_matters": "The model registers a constructive Growth / Expansion catalyst (90% confidence), positioning M&M.NS favorably with minimal downside risk (1.2/10). Positive sentiment may also generate synergistic spillover benefits for aligned sector constituents (MARUTI.NS, TATAMOTORS.NS)."
+    },
+    {
+      "id": "news-023",
+      "headline": "Tech Mahindra issues routine compliance filing regarding change in senior management personnel",
+      "true_sentiment": "Neutral",
+      "predicted_sentiment": "Negative",
+      "is_correct": false,
+      "confidence": 0.9304,
+      "polarity_score": -0.9204,
+      "risk_score": 9.7,
+      "risk_category": "Earnings / Demand",
+      "direct_tickers": [
+        "M&M.NS",
+        "TECHM.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "MARUTI.NS",
+        "TATAMOTORS.NS",
+        "TCS.NS",
+        "WIPRO.NS"
+      ],
+      "why_it_matters": "FinBERT identifies an elevated risk severity (9.7/10, 93% confidence) under Earnings / Demand impacting TECHM.NS, M&M.NS within Auto & EV. This triggers downstream 2nd-order ripple pressure across dependent peers (MARUTI.NS, TATAMOTORS.NS, TCS.NS), driven by supply-chain and margin contagion."
+    },
+    {
+      "id": "news-024",
+      "headline": "US enterprise tech budget cuts lead to contract renegotiation requests for tier-1 Indian IT exporters",
+      "true_sentiment": "Negative",
+      "predicted_sentiment": "Negative",
+      "is_correct": true,
+      "confidence": 0.9682,
+      "polarity_score": -0.9526,
+      "risk_score": 9.9,
+      "risk_category": "Earnings / Demand",
+      "direct_tickers": [],
+      "indirect_ripple_tickers": [],
+      "why_it_matters": "FinBERT identifies an elevated risk severity (9.9/10, 96% confidence) under Earnings / Demand impacting market benchmarks within General Market. Investors should monitor margin compression, operational headwinds, and imminent volatility across related sector assets."
+    },
+    {
+      "id": "news-025",
+      "headline": "Reliance Retail expands hypermarket presence with 45 new store openings across Tier-2 cities",
+      "true_sentiment": "Positive",
+      "predicted_sentiment": "Positive",
+      "is_correct": true,
+      "confidence": 0.9441,
+      "polarity_score": 0.9314,
+      "risk_score": 1.1,
+      "risk_category": "Growth / Expansion",
+      "direct_tickers": [
+        "RELIANCE.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "BPCL.NS",
+        "ONGC.NS"
+      ],
+      "why_it_matters": "The model registers a constructive Growth / Expansion catalyst (94% confidence), positioning RELIANCE.NS favorably with minimal downside risk (1.1/10). Positive sentiment may also generate synergistic spillover benefits for aligned sector constituents (BPCL.NS, ONGC.NS)."
+    },
+    {
+      "id": "news-026",
+      "headline": "State Bank of India releases quarterly bulletin summarizing macroeconomic and banking sector credit trends",
+      "true_sentiment": "Neutral",
+      "predicted_sentiment": "Neutral",
+      "is_correct": true,
+      "confidence": 0.8895,
+      "polarity_score": -0.0646,
+      "risk_score": 4.3,
+      "risk_category": "Regulatory / Legal",
+      "direct_tickers": [
+        "SBIN.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "HDFCBANK.NS",
+        "ICICIBANK.NS"
+      ],
+      "why_it_matters": "The signal indicates balanced or routine operational disclosure for SBIN.NS (88% neutral confidence, risk level 4.3/10). No immediate structural supply-chain disruption is detected, maintaining baseline valuation assumptions across the sector."
+    },
+    {
+      "id": "news-027",
+      "headline": "Enforcement Directorate questions former senior executives of telecom infrastructure vendor in loan fraud probe",
+      "true_sentiment": "Negative",
+      "predicted_sentiment": "Negative",
+      "is_correct": true,
+      "confidence": 0.9341,
+      "polarity_score": -0.9193,
+      "risk_score": 9.7,
+      "risk_category": "Regulatory / Legal",
+      "direct_tickers": [],
+      "indirect_ripple_tickers": [
+        "HDFCBANK.NS",
+        "ICICIBANK.NS",
+        "RELIANCE.NS",
+        "SBIN.NS"
+      ],
+      "why_it_matters": "FinBERT identifies an elevated risk severity (9.7/10, 93% confidence) under Regulatory / Legal impacting market benchmarks within Banking & Finance. This triggers downstream 2nd-order ripple pressure across dependent peers (HDFCBANK.NS, ICICIBANK.NS, RELIANCE.NS), driven by supply-chain and margin contagion."
+    },
+    {
+      "id": "news-028",
+      "headline": "Bharat Petroleum announces routine bi-monthly maintenance shutdown of crude distillation unit at Kochi refinery",
+      "true_sentiment": "Neutral",
+      "predicted_sentiment": "Negative",
+      "is_correct": false,
+      "confidence": 0.9225,
+      "polarity_score": -0.9131,
+      "risk_score": 9.7,
+      "risk_category": "Regulatory / Legal",
+      "direct_tickers": [
+        "BPCL.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "INDIGO.NS",
+        "ONGC.NS",
+        "RELIANCE.NS",
+        "SPICEJET.BO"
+      ],
+      "why_it_matters": "FinBERT identifies an elevated risk severity (9.7/10, 92% confidence) under Regulatory / Legal impacting BPCL.NS within Auto & EV. This triggers downstream 2nd-order ripple pressure across dependent peers (INDIGO.NS, ONGC.NS, RELIANCE.NS), driven by supply-chain and margin contagion."
+    },
+    {
+      "id": "news-029",
+      "headline": "IndiGo passenger load factor improves to 88.5% in peak holiday travel season",
+      "true_sentiment": "Positive",
+      "predicted_sentiment": "Positive",
+      "is_correct": true,
+      "confidence": 0.9481,
+      "polarity_score": 0.9128,
+      "risk_score": 1.1,
+      "risk_category": "Growth / Expansion",
+      "direct_tickers": [
+        "INDIGO.NS"
+      ],
+      "indirect_ripple_tickers": [
+        "SPICEJET.BO"
+      ],
+      "why_it_matters": "The model registers a constructive Growth / Expansion catalyst (94% confidence), positioning INDIGO.NS favorably with minimal downside risk (1.1/10). Positive sentiment may also generate synergistic spillover benefits for aligned sector constituents (SPICEJET.BO)."
+    },
+    {
+      "id": "news-030",
+      "headline": "National Stock Exchange publishes calendar of trading holidays and settlement schedule for upcoming fiscal year",
+      "true_sentiment": "Neutral",
+      "predicted_sentiment": "Neutral",
+      "is_correct": true,
+      "confidence": 0.8736,
+      "polarity_score": -0.092,
+      "risk_score": 4.3,
+      "risk_category": "General Market Signal",
+      "direct_tickers": [],
+      "indirect_ripple_tickers": [],
+      "why_it_matters": "The signal indicates balanced or routine operational disclosure for market benchmarks (87% neutral confidence, risk level 4.3/10). No immediate structural supply-chain disruption is detected, maintaining baseline valuation assumptions across the sector."
+    }
+  ]
+}

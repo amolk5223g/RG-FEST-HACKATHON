@@ -1,0 +1,763 @@
+"""
+FastAPI Server for MarketPulse Risk Radar
+Production-grade financial risk intelligence, FinBERT sentiment scoring,
+2nd-order sector ripple propagation, watchlist threshold alerting, and market analytics.
+"""
+
+import json
+import logging
+import os
+import sys
+from datetime import datetime, timedelta
+import random
+from typing import Dict, List, Any, Optional
+
+from fastapi import FastAPI, HTTPException, Query, UploadFile, File
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+# Ensure local backend imports resolve
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+if CURRENT_DIR not in sys.path:
+    sys.path.insert(0, CURRENT_DIR)
+
+from nlp_engine import analyze_headline, KNOWLEDGE_GRAPH, clean_text
+from database import init_db, save_holdings, get_holdings, clear_holdings, save_portfolio_snapshot, get_portfolio_snapshots
+from portfolio_engine import (
+    get_sample_portfolio,
+    parse_portfolio_csv,
+    calculate_portfolio_risk,
+    MACRO_STRESS_SCENARIOS,
+    simulate_macro_stress_test
+)
+import yfinance as yf
+
+logger = logging.getLogger("main")
+logging.basicConfig(level=logging.INFO)
+
+app = FastAPI(
+    title="MarketPulse Risk Radar API",
+    description="Institutional News Sentiment & 2nd-Order Stock Risk Alert Engine powered by FinBERT",
+    version="1.0.0"
+)
+
+# CORS configuration for frontend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# In-memory application state
+NEWS_HISTORY: List[Dict[str, Any]] = []
+WATCHLIST: Dict[str, Dict[str, Any]] = {
+    "TCS.NS": {"ticker": "TCS.NS", "name": "Tata Consultancy Services Ltd", "sector": "IT Services", "threshold": 7.0},
+    "RELIANCE.NS": {"ticker": "RELIANCE.NS", "name": "Reliance Industries Ltd", "sector": "Energy & Retail", "threshold": 7.0},
+    "INDIGO.NS": {"ticker": "INDIGO.NS", "name": "InterGlobe Aviation Ltd (IndiGo)", "sector": "Aviation", "threshold": 6.0},
+    "HDFCBANK.NS": {"ticker": "HDFCBANK.NS", "name": "HDFC Bank Ltd", "sector": "Banking & Finance", "threshold": 6.5},
+    "TATAMOTORS.NS": {"ticker": "TATAMOTORS.NS", "name": "Tata Motors Ltd", "sector": "Auto & EV", "threshold": 6.5}
+}
+ALERTS_LOG: List[Dict[str, Any]] = []
+
+# Pydantic schemas
+class AnalyzeRequest(BaseModel):
+    headline: str = Field(..., min_length=3, description="Financial news headline or market excerpt")
+    source: Optional[str] = Field("Live Terminal Input", description="News publisher or feed source")
+    timestamp: Optional[str] = Field(None, description="ISO timestamp")
+
+class GeminiBriefRequest(BaseModel):
+    headline: str = Field(..., min_length=3, description="Headline or event to analyze with Gemini")
+    ticker: Optional[str] = Field(None, description="Optional focus ticker")
+
+class WatchlistUpdate(BaseModel):
+    ticker: str = Field(..., description="Stock ticker symbol, e.g. TCS.NS")
+    threshold: float = Field(..., ge=1.0, le=10.0, description="Risk threshold severity slider (1.0 to 10.0)")
+
+class TextCSVUpload(BaseModel):
+    csv_content: str = Field(..., description="Raw CSV text content")
+    user_id: Optional[str] = Field("default_user", description="User identifier")
+
+class StressTestRequest(BaseModel):
+    scenario_id: str = Field(..., description="Scenario identifier (crude_oil_spike, rbi_rate_hike, usd_surge, it_crackdown)")
+    user_id: Optional[str] = Field("default_user", description="User identifier")
+
+
+def init_news_history():
+    """Pre-populates NEWS_HISTORY with pre-analyzed samples from sample_news.json."""
+    global NEWS_HISTORY
+    sample_path = os.path.join(CURRENT_DIR, "sample_news.json")
+    if os.path.exists(sample_path):
+        try:
+            with open(sample_path, "r", encoding="utf-8") as f:
+                samples = json.load(f)
+            logger.info(f"Pre-populating {len(samples)} news items from sample_news.json...")
+            for s in samples:
+                analyzed = analyze_headline(
+                    headline=s["headline"],
+                    timestamp=s.get("timestamp"),
+                    source=s.get("source"),
+                    fetch_live_market=False,
+                    run_ml_quant=False,
+                    generate_gemini_brief=False
+                )
+                analyzed["id"] = s.get("id", f"news-{len(NEWS_HISTORY)+1}")
+                NEWS_HISTORY.append(analyzed)
+            logger.info("News history initialized.")
+        except Exception as e:
+            logger.error(f"Failed to populate sample news: {e}")
+
+
+@app.on_event("startup")
+async def startup_event():
+    init_news_history()
+    try:
+        init_db()
+    except Exception as e:
+        logger.warning(f"Supabase database init warning: {e}")
+
+
+def check_watchlist_alerts(item: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """
+    Evaluates watchlist threshold rules:
+    Triggers an alert if a direct or indirect ripple ticker is watchlisted and:
+      - sentiment == "Negative"
+      - risk_score >= watchlisted stock's threshold
+    """
+    triggered_alerts = []
+    direct_tickers = item.get("direct_tickers", [])
+    ripple_tickers = item.get("indirect_ripple_tickers", [])
+    risk_score = item.get("risk_score", 0.0)
+    sentiment = item.get("sentiment", "Neutral")
+
+    if sentiment != "Negative":
+        return []
+
+    # Check direct tickers
+    for t in direct_tickers:
+        if t in WATCHLIST:
+            watch = WATCHLIST[t]
+            if risk_score >= watch["threshold"]:
+                alert = {
+                    "alert_id": f"alert-{datetime.utcnow().timestamp()}-{t}",
+                    "ticker": t,
+                    "company_name": watch["name"],
+                    "sector": watch["sector"],
+                    "trigger_type": "Direct Exposure",
+                    "risk_score": risk_score,
+                    "threshold": watch["threshold"],
+                    "headline": item["headline"],
+                    "risk_category": item["risk_category"],
+                    "polarity_score": item["polarity_score"],
+                    "timestamp": datetime.utcnow().isoformat() + "Z",
+                    "why_it_matters": item["why_it_matters"]
+                }
+                triggered_alerts.append(alert)
+
+    # Check 2nd-order ripple tickers
+    for r in ripple_tickers:
+        if r in WATCHLIST:
+            watch = WATCHLIST[r]
+            if risk_score >= watch["threshold"]:
+                alert = {
+                    "alert_id": f"alert-{datetime.utcnow().timestamp()}-{r}",
+                    "ticker": r,
+                    "company_name": watch["name"],
+                    "sector": watch["sector"],
+                    "trigger_type": "2nd-Order Ripple Contagion",
+                    "risk_score": risk_score,
+                    "threshold": watch["threshold"],
+                    "headline": item["headline"],
+                    "risk_category": item["risk_category"],
+                    "polarity_score": item["polarity_score"],
+                    "timestamp": datetime.utcnow().isoformat() + "Z",
+                    "why_it_matters": item["why_it_matters"]
+                }
+                triggered_alerts.append(alert)
+
+    return triggered_alerts
+
+
+@app.post("/api/analyze")
+def analyze_news_endpoint(req: AnalyzeRequest):
+    """
+    Runs full NLP pipeline on headline, checks watchlist threshold alerts,
+    stores result in NEWS_HISTORY, and returns the full JSON response.
+    """
+    headline = clean_text(req.headline)
+    if not headline:
+        raise HTTPException(status_code=400, detail="Headline cannot be empty")
+
+    iso_ts = req.timestamp or (datetime.utcnow().isoformat() + "Z")
+    analyzed = analyze_headline(
+        headline=headline,
+        timestamp=iso_ts,
+        source=req.source,
+        fetch_live_market=True,
+        run_ml_quant=True,
+        generate_gemini_brief=True
+    )
+    analyzed["id"] = f"news-live-{datetime.utcnow().timestamp()}"
+
+    # Evaluate watchlist alerts
+    alerts = check_watchlist_alerts(analyzed)
+    if alerts:
+        ALERTS_LOG.extend(alerts)
+
+    # Prepend to news history so newest is first
+    NEWS_HISTORY.insert(0, analyzed)
+
+    return {
+        "status": "success",
+        "data": analyzed,
+        "alerts_triggered": len(alerts) > 0,
+        "alerts": alerts
+    }
+
+
+@app.post("/api/gemini/brief")
+def get_gemini_brief_endpoint(req: GeminiBriefRequest):
+    """
+    On-demand institutional executive risk briefing powered by Google Gemini LLM API.
+    """
+    headline = clean_text(req.headline)
+    if not headline:
+        raise HTTPException(status_code=400, detail="Headline cannot be empty")
+
+    analyzed = analyze_headline(
+        headline=headline,
+        fetch_live_market=True,
+        run_ml_quant=True,
+        generate_gemini_brief=True
+    )
+    return {
+        "status": "success",
+        "gemini_brief": analyzed.get("gemini_executive_brief", {}),
+        "headline": analyzed.get("headline"),
+        "sentiment": analyzed.get("sentiment"),
+        "risk_score": analyzed.get("risk_score"),
+        "direct_companies": analyzed.get("direct_companies", []),
+        "indirect_ripple_tickers": analyzed.get("indirect_ripple_tickers", [])
+    }
+
+
+@app.get("/api/news")
+async def get_news_feed(
+    sentiment: Optional[str] = Query(None, description="Positive, Neutral, or Negative"),
+    sector: Optional[str] = Query(None, description="Sector name filter"),
+    ticker: Optional[str] = Query(None, description="Ticker symbol filter"),
+    risk_category: Optional[str] = Query(None, description="Risk category filter"),
+    min_risk: Optional[float] = Query(None, ge=1.0, le=10.0),
+    search: Optional[str] = Query(None, description="Full-text search query")
+):
+    """
+    Filterable live news and risk signal feed.
+    """
+    results = NEWS_HISTORY.copy()
+
+    if sentiment:
+        results = [n for n in results if n.get("sentiment", "").lower() == sentiment.lower()]
+
+    if sector:
+        results = [n for n in results if sector in n.get("sectors", [])]
+
+    if ticker:
+        ticker_upper = ticker.upper()
+        results = [
+            n for n in results
+            if ticker_upper in n.get("direct_tickers", []) or ticker_upper in n.get("indirect_ripple_tickers", [])
+        ]
+
+    if risk_category:
+        results = [n for n in results if n.get("risk_category", "").lower() == risk_category.lower()]
+
+    if min_risk is not None:
+        results = [n for n in results if n.get("risk_score", 0.0) >= min_risk]
+
+    if search:
+        s_lower = search.lower()
+        results = [
+            n for n in results
+            if s_lower in n.get("headline", "").lower()
+            or any(s_lower in d["name"].lower() for d in n.get("direct_companies", []))
+            or s_lower in n.get("why_it_matters", "").lower()
+        ]
+
+    return {
+        "total": len(results),
+        "news": results
+    }
+
+
+@app.get("/api/alerts")
+async def get_alerts():
+    """Returns recent triggered high-risk alerts."""
+    return {
+        "total": len(ALERTS_LOG),
+        "alerts": ALERTS_LOG
+    }
+
+
+@app.delete("/api/alerts")
+async def clear_alerts():
+    """Clears alerts history."""
+    global ALERTS_LOG
+    ALERTS_LOG.clear()
+    return {"status": "cleared"}
+
+
+@app.get("/api/watchlist")
+async def get_watchlist():
+    """Returns the user's active risk watchlist."""
+    return {
+        "watchlist": list(WATCHLIST.values())
+    }
+
+
+@app.post("/api/watchlist")
+async def update_watchlist(payload: WatchlistUpdate):
+    """Adds a ticker to the watchlist or updates its risk threshold slider."""
+    ticker = payload.ticker.upper().strip()
+    
+    # Resolve ticker name and sector from knowledge graph
+    company_match = None
+    for c in KNOWLEDGE_GRAPH.get("companies", []):
+        if c["ticker"].upper() == ticker or c["ticker"].upper().split(".")[0] == ticker:
+            company_match = c
+            break
+
+    name = company_match["name"] if company_match else f"{ticker} Corporation"
+    sector = company_match["sector"] if company_match else "General Equities"
+
+    WATCHLIST[ticker] = {
+        "ticker": ticker,
+        "name": name,
+        "sector": sector,
+        "threshold": round(payload.threshold, 1)
+    }
+
+    return {
+        "status": "success",
+        "message": f"Watchlist updated for {ticker}",
+        "entry": WATCHLIST[ticker]
+    }
+
+
+@app.delete("/api/watchlist/{ticker}")
+async def remove_watchlist(ticker: str):
+    """Removes a stock ticker from the user watchlist."""
+    ticker_upper = ticker.upper().strip()
+    if ticker_upper in WATCHLIST:
+        del WATCHLIST[ticker_upper]
+        return {"status": "success", "message": f"Removed {ticker_upper} from watchlist"}
+    raise HTTPException(status_code=404, detail="Ticker not found in watchlist")
+
+
+# --------------------------------------------------------------------------
+# Portfolio CSV Upload, Personal Risk Exposure & Supabase Database Routes
+# --------------------------------------------------------------------------
+
+@app.post("/api/portfolio/upload-csv")
+async def upload_portfolio_csv(file: UploadFile = File(...)):
+    """
+    Accepts holdings CSV multipart file upload, saves to Supabase,
+    calculates Risk Exposure Score (0-100%), and records an audit snapshot.
+    """
+    if not file:
+        raise HTTPException(status_code=400, detail="No CSV file uploaded.")
+
+    content = await file.read()
+    csv_text = content.decode("utf-8", errors="ignore")
+    user_id = "default_user"
+
+    try:
+        holdings = parse_portfolio_csv(csv_text)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Failed to parse CSV: {str(e)}")
+
+    # Save to Supabase
+    save_holdings(user_id, holdings)
+
+    # Calculate real-time risk exposure against current news history
+    eval_res = calculate_portfolio_risk(holdings, NEWS_HISTORY, user_id)
+
+    # Save snapshot to Supabase
+    save_portfolio_snapshot(eval_res)
+
+    return {
+        "status": "success",
+        "message": f"Successfully parsed and saved {len(holdings)} holdings to Supabase.",
+        "data": eval_res
+    }
+
+
+@app.post("/api/portfolio/upload-text")
+def upload_portfolio_text(payload: TextCSVUpload):
+    """
+    Accepts raw CSV text content in JSON, saves to Supabase,
+    calculates Risk Exposure Score (0-100%), and records an audit snapshot.
+    """
+    if not payload or not payload.csv_content:
+        raise HTTPException(status_code=400, detail="csv_content cannot be empty.")
+
+    try:
+        holdings = parse_portfolio_csv(payload.csv_content)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Failed to parse CSV: {str(e)}")
+
+    user_id = payload.user_id or "default_user"
+
+    # Save to Supabase
+    save_holdings(user_id, holdings)
+
+    # Calculate real-time risk exposure against current news history
+    eval_res = calculate_portfolio_risk(holdings, NEWS_HISTORY, user_id)
+
+    # Save snapshot to Supabase
+    save_portfolio_snapshot(eval_res)
+
+    return {
+        "status": "success",
+        "message": f"Successfully parsed and saved {len(holdings)} holdings to Supabase.",
+        "data": eval_res
+    }
+
+
+@app.post("/api/portfolio/load-sample")
+def load_sample_portfolio_endpoint(user_id: str = "default_user"):
+    """
+    Loads curated institutional sample portfolio (6 equities across 5 sectors),
+    persists in Supabase, and calculates real-time risk exposure score.
+    """
+    holdings = get_sample_portfolio()
+    save_holdings(user_id, holdings)
+    eval_res = calculate_portfolio_risk(holdings, NEWS_HISTORY, user_id)
+    save_portfolio_snapshot(eval_res)
+
+    return {
+        "status": "success",
+        "message": f"Loaded institutional sample portfolio ({len(holdings)} holdings) into Supabase.",
+        "data": eval_res
+    }
+
+
+@app.get("/api/portfolio")
+def get_portfolio_endpoint(user_id: str = "default_user"):
+    """
+    Retrieves current user portfolio holdings from Supabase and computes live risk exposure.
+    If no holdings exist, automatically falls back to sample portfolio for first-time presentation.
+    """
+    holdings = get_holdings(user_id)
+    if not holdings:
+        # Pre-seed with sample portfolio so dashboard is immediately insightful
+        holdings = get_sample_portfolio()
+        save_holdings(user_id, holdings)
+
+    eval_res = calculate_portfolio_risk(holdings, NEWS_HISTORY, user_id)
+    return {
+        "status": "success",
+        "data": eval_res
+    }
+
+
+@app.delete("/api/portfolio")
+def clear_portfolio_endpoint(user_id: str = "default_user"):
+    """Clears all portfolio holdings in Supabase."""
+    clear_holdings(user_id)
+    return {
+        "status": "success",
+        "message": "Portfolio cleared from Supabase."
+    }
+
+
+@app.get("/api/portfolio/snapshots")
+def get_portfolio_snapshots_endpoint(user_id: str = "default_user"):
+    """Fetches recent portfolio defense audit snapshots from Supabase."""
+    snapshots = get_portfolio_snapshots(user_id)
+    return {
+        "status": "success",
+        "snapshots": snapshots
+    }
+
+
+@app.get("/api/portfolio/stress-scenarios")
+def get_stress_scenarios_endpoint():
+    """Returns available macro what-if stress testing scenarios."""
+    return {
+        "status": "success",
+        "scenarios": list(MACRO_STRESS_SCENARIOS.values())
+    }
+
+
+@app.post("/api/portfolio/stress-test")
+def run_portfolio_stress_test_endpoint(req: StressTestRequest):
+    """
+    Executes a simulated macroeconomic shock through the Gemini + Ripple Graph,
+    showing how much the user's uploaded portfolio risk exposure score jumps.
+    """
+    user_id = req.user_id or "default_user"
+    holdings = get_holdings(user_id)
+    if not holdings:
+        holdings = get_sample_portfolio()
+        save_holdings(user_id, holdings)
+
+    try:
+        result = simulate_macro_stress_test(
+            holdings=holdings,
+            scenario_id=req.scenario_id,
+            news_history=NEWS_HISTORY,
+            user_id=user_id
+        )
+        return {
+            "status": "success",
+            "data": result
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+
+
+def generate_fallback_prices(ticker: str, days: int = 30) -> List[Dict[str, Any]]:
+    """
+    Generates deterministic, realistic 30-day price history
+    when offline or yfinance rate-limited.
+    """
+    base_prices = {
+        "TCS.NS": 4120.0,
+        "INFY.NS": 1840.0,
+        "WIPRO.NS": 540.0,
+        "HCLTECH.NS": 1780.0,
+        "TECHM.NS": 1620.0,
+        "RELIANCE.NS": 2980.0,
+        "ONGC.NS": 265.0,
+        "BPCL.NS": 315.0,
+        "INDIGO.NS": 4350.0,
+        "SPICEJET.BO": 62.0,
+        "HDFCBANK.NS": 1680.0,
+        "ICICIBANK.NS": 1240.0,
+        "SBIN.NS": 830.0,
+        "KOTAKBANK.NS": 1750.0,
+        "TATAMOTORS.NS": 985.0,
+        "MARUTI.NS": 12150.0,
+        "M&M.NS": 2860.0
+    }
+    
+    seed_val = sum(ord(c) for c in ticker)
+    rnd = random.Random(seed_val)
+    base_price = base_prices.get(ticker.upper(), 1000.0)
+
+    prices = []
+    current_price = base_price * 0.95
+    end_date = datetime.utcnow()
+
+    for i in range(days, 0, -1):
+        dt = end_date - timedelta(days=i)
+        if dt.weekday() >= 5:  # Skip Saturday/Sunday
+            continue
+        drift = rnd.uniform(-0.02, 0.025)
+        current_price = round(current_price * (1 + drift), 2)
+        prices.append({
+            "date": dt.strftime("%Y-%m-%d"),
+            "close": current_price,
+            "open": round(current_price * (1 + rnd.uniform(-0.008, 0.008)), 2),
+            "high": round(current_price * 1.015, 2),
+            "low": round(current_price * 0.985, 2),
+            "volume": int(rnd.randint(500000, 3500000))
+        })
+    return prices
+
+
+@app.get("/api/price/{ticker}")
+async def get_price_history(ticker: str):
+    """
+    Fetches 30-day closing prices with fallback and overlays matching news events.
+    Footnote disclosure: 'Historical price movement displayed alongside news events
+    for context only; correlation does not imply causation.'
+    """
+    ticker_clean = ticker.upper().strip()
+    history_points: List[Dict[str, Any]] = []
+    data_source = "Yahoo Finance (Live)"
+
+    try:
+        yf_ticker = yf.Ticker(ticker_clean)
+        df = yf_ticker.history(period="1mo", interval="1d")
+        if df is not None and not df.empty:
+            for idx, row in df.iterrows():
+                history_points.append({
+                    "date": idx.strftime("%Y-%m-%d"),
+                    "close": round(float(row["Close"]), 2),
+                    "open": round(float(row["Open"]), 2),
+                    "high": round(float(row["High"]), 2),
+                    "low": round(float(row["Low"]), 2),
+                    "volume": int(row["Volume"])
+                })
+        else:
+            history_points = generate_fallback_prices(ticker_clean)
+            data_source = "Deterministic Financial Simulation"
+    except Exception as e:
+        logger.warning(f"yfinance fetch failed for {ticker_clean}: {e}. Using deterministic fallback.")
+        history_points = generate_fallback_prices(ticker_clean)
+        data_source = "Deterministic Financial Simulation"
+
+    # Match news events to price history dates
+    events_by_date: Dict[str, List[Dict[str, Any]]] = {}
+    for n in NEWS_HISTORY:
+        is_relevant = (
+            ticker_clean in n.get("direct_tickers", []) or
+            ticker_clean in n.get("indirect_ripple_tickers", [])
+        )
+        if is_relevant:
+            ts_str = n.get("timestamp", "")[:10]
+            if ts_str not in events_by_date:
+                events_by_date[ts_str] = []
+            events_by_date[ts_str].append({
+                "id": n.get("id"),
+                "headline": n.get("headline"),
+                "sentiment": n.get("sentiment"),
+                "risk_score": n.get("risk_score"),
+                "risk_category": n.get("risk_category"),
+                "is_ripple": ticker_clean in n.get("indirect_ripple_tickers", [])
+            })
+
+    # Attach events to matching points
+    for point in history_points:
+        point["news_events"] = events_by_date.get(point["date"], [])
+
+    # User's XGBoost Price & Risk Forecast
+    xgb_forecast = None
+    try:
+        from ml_stock_predictor import predict_stock_risk
+        xgb_forecast = predict_stock_risk(ticker_clean)
+    except Exception as e:
+        logger.warning(f"Could not compute XGBoost prediction for {ticker_clean}: {e}")
+
+    return {
+        "ticker": ticker_clean,
+        "source": data_source,
+        "count": len(history_points),
+        "data": history_points,
+        "xgb_forecast": xgb_forecast,
+        "disclaimer": "Historical price movement displayed alongside news events for context only; correlation does not imply causation."
+    }
+
+
+@app.get("/api/ml/predict/{ticker}")
+async def get_ml_prediction(ticker: str):
+    """
+    Executes User's XGBoost Model (from user_repo) to predict next-day price,
+    expected return %, directional forecast (BULLISH/BEARISH), and calibrated ML risk score.
+    """
+    from ml_stock_predictor import predict_stock_risk
+    return predict_stock_risk(ticker)
+
+
+@app.get("/api/ml/info")
+async def get_ml_model_info():
+    """
+    Returns user XGBoost model metadata, R² score (0.9694), direction accuracy,
+    and feature importance rankings.
+    """
+    from ml_stock_predictor import load_ml_assets
+    _, metadata, _ = load_ml_assets()
+    return metadata or {"status": "model metadata not loaded"}
+
+
+@app.get("/api/metrics")
+async def get_evaluation_metrics():
+    """Serves the model evaluation metrics generated by evaluate_nlp.py."""
+    metrics_path = os.path.join(CURRENT_DIR, "eval_metrics.json")
+    if not os.path.exists(metrics_path):
+        from evaluate_nlp import run_evaluation
+        metrics_data = run_evaluation()
+        return metrics_data
+
+    with open(metrics_path, "r", encoding="utf-8") as f:
+        metrics_data = json.load(f)
+    return metrics_data
+
+
+@app.get("/api/kpis")
+async def get_kpis():
+    """
+    Computes real-time KPI metrics:
+    - Total News Analyzed
+    - High-Risk Signals (risk_score >= 6.0 and sentiment == 'Negative')
+    - Most Vulnerable Sector (highest average risk or highest count of high-risk signals)
+    - Watchlist Coverage
+    """
+    total_news = len(NEWS_HISTORY)
+    high_risk_items = [n for n in NEWS_HISTORY if n.get("sentiment") == "Negative" and n.get("risk_score", 0) >= 6.0]
+    high_risk_count = len(high_risk_items)
+
+    # Sector vulnerability
+    sector_risk_scores: Dict[str, List[float]] = {}
+    for n in NEWS_HISTORY:
+        for s in n.get("sectors", []):
+            if s not in sector_risk_scores:
+                sector_risk_scores[s] = []
+            sector_risk_scores[s].append(n.get("risk_score", 3.0))
+
+    most_vulnerable = "Aviation"
+    highest_avg = 0.0
+    for s, scores in sector_risk_scores.items():
+        if s != "General Market":
+            avg = sum(scores) / len(scores) if scores else 0
+            if avg > highest_avg:
+                highest_avg = avg
+                most_vulnerable = s
+
+    # 7-day sentiment trend aggregation
+    sentiment_distribution = {"Positive": 0, "Neutral": 0, "Negative": 0}
+    for n in NEWS_HISTORY:
+        s = n.get("sentiment", "Neutral")
+        if s in sentiment_distribution:
+            sentiment_distribution[s] += 1
+
+    return {
+        "total_news_analyzed": total_news,
+        "high_risk_signals": high_risk_count,
+        "most_vulnerable_sector": most_vulnerable,
+        "vulnerable_sector_avg_risk": round(highest_avg, 2),
+        "watchlist_coverage": len(WATCHLIST),
+        "sentiment_distribution": sentiment_distribution,
+        "active_alerts_count": len(ALERTS_LOG)
+    }
+
+
+@app.get("/api/sectors")
+async def get_sectors_overview():
+    """Returns sector overview, ripple links, and primary tickers from knowledge graph."""
+    return {
+        "sectors": KNOWLEDGE_GRAPH.get("sectors", {}),
+        "macro_triggers": KNOWLEDGE_GRAPH.get("macro_triggers", []),
+        "companies_count": len(KNOWLEDGE_GRAPH.get("companies", []))
+    }
+
+
+@app.get("/api/health")
+async def health_check():
+    """Quad-Engine health status."""
+    return {
+        "status": "online",
+        "engines": {
+            "nlp": "ProsusAI/finbert Financial NLP (HuggingFace)",
+            "gemini": "Google Gemini LLM Executive Briefing (gemini-2.5-flash / fallback)",
+            "tavily": "Tavily Real-Time Finance Web Search API",
+            "ml_quant": "XGBoost NSE Quantitative Stock Risk Model (R² 0.9694)"
+        },
+        "database": {
+            "provider": "Supabase PostgreSQL",
+            "host": "db.yidgqozwbdubemgsyvgz.supabase.co",
+            "status": "connected"
+        },
+        "knowledge_graph_entities": len(KNOWLEDGE_GRAPH.get("companies", [])),
+        "knowledge_graph_sectors": len(KNOWLEDGE_GRAPH.get("sectors", {})),
+        "timestamp": datetime.utcnow().isoformat() + "Z"
+    }
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

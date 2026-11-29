@@ -1,0 +1,212 @@
+[
+  {
+    "id": "news-001",
+    "headline": "SEBI slaps ₹15 crore penalty on leading private lender over reporting discrepancies in derivative transactions",
+    "true_sentiment": "Negative",
+    "source": "Bloomberg India",
+    "timestamp": "2026-11-28T09:15:00Z"
+  },
+  {
+    "id": "news-002",
+    "headline": "Brent crude surges 8% to $94 per barrel as Red Sea tanker attacks trigger global fuel supply shock",
+    "true_sentiment": "Negative",
+    "source": "Reuters",
+    "timestamp": "2026-11-28T09:40:00Z"
+  },
+  {
+    "id": "news-003",
+    "headline": "TCS bags landmark $1.2 billion digital transformation mega-deal with UK retail giant",
+    "true_sentiment": "Positive",
+    "source": "Economic Times",
+    "timestamp": "2026-11-28T10:05:00Z"
+  },
+  {
+    "id": "news-004",
+    "headline": "Infosys Board approves scheduled Q3 audited financial results review and announces interim dividend date",
+    "true_sentiment": "Neutral",
+    "source": "BSE Corporate Announcements",
+    "timestamp": "2026-11-28T10:30:00Z"
+  },
+  {
+    "id": "news-005",
+    "headline": "IndiGo faces sharp margin squeeze as domestic Aviation Turbine Fuel prices surge 12% in monthly revision",
+    "true_sentiment": "Negative",
+    "source": "Mint",
+    "timestamp": "2026-11-28T11:00:00Z"
+  },
+  {
+    "id": "news-006",
+    "headline": "Tata Motors registers 24% year-on-year jump in electric passenger vehicle sales for festive quarter",
+    "true_sentiment": "Positive",
+    "source": "Autocar Professional",
+    "timestamp": "2026-11-28T11:30:00Z"
+  },
+  {
+    "id": "news-007",
+    "headline": "HDFC Bank posts steady 14% loan growth in retail portfolio while keeping gross NPAs stable at 1.24%",
+    "true_sentiment": "Positive",
+    "source": "Financial Express",
+    "timestamp": "2026-11-28T12:00:00Z"
+  },
+  {
+    "id": "news-008",
+    "headline": "Reliance Industries signs MoU for 10 GW solar manufacturing facility in Gujarat green energy corridor",
+    "true_sentiment": "Positive",
+    "source": "Business Standard",
+    "timestamp": "2026-11-28T12:30:00Z"
+  },
+  {
+    "id": "news-009",
+    "headline": "SpiceJet grounded aircraft count rises to 28 amid ongoing lessor disputes and spare engine delays",
+    "true_sentiment": "Negative",
+    "source": "Moneycontrol",
+    "timestamp": "2026-11-28T13:00:00Z"
+  },
+  {
+    "id": "news-010",
+    "headline": "RBI keeps repo rate unchanged at 6.5% following monetary policy committee review meeting",
+    "true_sentiment": "Neutral",
+    "source": "CNBC-TV18",
+    "timestamp": "2026-11-28T13:30:00Z"
+  },
+  {
+    "id": "news-011",
+    "headline": "Maruti Suzuki halts second-shift production at Manesar facility due to acute semiconductor microchip shortage",
+    "true_sentiment": "Negative",
+    "source": "Economic Times",
+    "timestamp": "2026-11-28T14:00:00Z"
+  },
+  {
+    "id": "news-012",
+    "headline": "Wipro misses quarterly EBIT margin forecast as North American BFSI enterprise consulting contracts slow",
+    "true_sentiment": "Negative",
+    "source": "Reuters",
+    "timestamp": "2026-11-28T14:30:00Z"
+  },
+  {
+    "id": "news-013",
+    "headline": "ICICI Bank launches co-branded corporate travel credit card in partnership with airline alliance",
+    "true_sentiment": "Neutral",
+    "source": "Press Trust of India",
+    "timestamp": "2026-11-28T15:00:00Z"
+  },
+  {
+    "id": "news-014",
+    "headline": "State Bank of India raises ₹10,000 crore via tier-2 infrastructure bonds with strong oversubscription",
+    "true_sentiment": "Positive",
+    "source": "LiveMint",
+    "timestamp": "2026-11-28T15:30:00Z"
+  },
+  {
+    "id": "news-015",
+    "headline": "ONGC discovers two new deepwater offshore oil and gas reserves in Krishna Godavari basin block",
+    "true_sentiment": "Positive",
+    "source": "Business Standard",
+    "timestamp": "2026-11-28T16:00:00Z"
+  },
+  {
+    "id": "news-016",
+    "headline": "HCL Technologies completes acquisition of German cloud consulting firm to expand European footprint",
+    "true_sentiment": "Positive",
+    "source": "Bloomberg",
+    "timestamp": "2026-11-27T10:00:00Z"
+  },
+  {
+    "id": "news-017",
+    "headline": "Government hikes windfall tax on domestic crude oil production to ₹3,200 per tonne",
+    "true_sentiment": "Negative",
+    "source": "Financial Express",
+    "timestamp": "2026-11-27T11:00:00Z"
+  },
+  {
+    "id": "news-018",
+    "headline": "Tata Motors opens 50th dedicated EV showroom in South India as part of retail network expansion",
+    "true_sentiment": "Positive",
+    "source": "Autocar",
+    "timestamp": "2026-11-27T12:00:00Z"
+  },
+  {
+    "id": "news-019",
+    "headline": "Maruti Suzuki board schedules annual general meeting for September 18 via video conference",
+    "true_sentiment": "Neutral",
+    "source": "NSE Filings",
+    "timestamp": "2026-11-27T13:00:00Z"
+  },
+  {
+    "id": "news-020",
+    "headline": "Kotak Mahindra Bank receives regulatory green light from RBI to appoint new chief risk officer",
+    "true_sentiment": "Neutral",
+    "source": "Mint",
+    "timestamp": "2026-11-27T14:00:00Z"
+  },
+  {
+    "id": "news-021",
+    "headline": "DGCA orders enhanced safety audit and random ramp checks on domestic low-cost carrier fleets",
+    "true_sentiment": "Negative",
+    "source": "NDTV Profit",
+    "timestamp": "2026-11-27T15:00:00Z"
+  },
+  {
+    "id": "news-022",
+    "headline": "Mahindra & Mahindra announces partnership with global battery supplier for next-generation electric SUVs",
+    "true_sentiment": "Positive",
+    "source": "Economic Times",
+    "timestamp": "2026-11-26T09:30:00Z"
+  },
+  {
+    "id": "news-023",
+    "headline": "Tech Mahindra issues routine compliance filing regarding change in senior management personnel",
+    "true_sentiment": "Neutral",
+    "source": "BSE Filings",
+    "timestamp": "2026-11-26T10:30:00Z"
+  },
+  {
+    "id": "news-024",
+    "headline": "US enterprise tech budget cuts lead to contract renegotiation requests for tier-1 Indian IT exporters",
+    "true_sentiment": "Negative",
+    "source": "Wall Street Journal",
+    "timestamp": "2026-11-26T11:30:00Z"
+  },
+  {
+    "id": "news-025",
+    "headline": "Reliance Retail expands hypermarket presence with 45 new store openings across Tier-2 cities",
+    "true_sentiment": "Positive",
+    "source": "Business Today",
+    "timestamp": "2026-11-26T13:00:00Z"
+  },
+  {
+    "id": "news-026",
+    "headline": "State Bank of India releases quarterly bulletin summarizing macroeconomic and banking sector credit trends",
+    "true_sentiment": "Neutral",
+    "source": "SBI Research",
+    "timestamp": "2026-11-26T14:30:00Z"
+  },
+  {
+    "id": "news-027",
+    "headline": "Enforcement Directorate questions former senior executives of telecom infrastructure vendor in loan fraud probe",
+    "true_sentiment": "Negative",
+    "source": "PTI",
+    "timestamp": "2026-11-25T11:00:00Z"
+  },
+  {
+    "id": "news-028",
+    "headline": "Bharat Petroleum announces routine bi-monthly maintenance shutdown of crude distillation unit at Kochi refinery",
+    "true_sentiment": "Neutral",
+    "source": "Exchange Notice",
+    "timestamp": "2026-11-25T12:30:00Z"
+  },
+  {
+    "id": "news-029",
+    "headline": "IndiGo passenger load factor improves to 88.5% in peak holiday travel season",
+    "true_sentiment": "Positive",
+    "source": "DGCA Monthly Traffic Report",
+    "timestamp": "2026-11-25T14:00:00Z"
+  },
+  {
+    "id": "news-030",
+    "headline": "National Stock Exchange publishes calendar of trading holidays and settlement schedule for upcoming fiscal year",
+    "true_sentiment": "Neutral",
+    "source": "NSE India Circular",
+    "timestamp": "2026-11-25T16:00:00Z"
+  }
+]
